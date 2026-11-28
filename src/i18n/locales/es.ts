@@ -302,7 +302,8 @@ export const es: Record<TranslationKey, string> = {
   "swingAnalysis.followThrough": "Terminación",
 
   "nearbyCourses.title": "Campos de Golf Cerca de Ti",
-  "courseMap.showMap": "Campos de golf cerca de ti en un mapa",
+  "courseMap.showMap": "Mapa de campos de golf y simuladores cercanos",
+  "courseMap.courseLegend": "Campos",
   "courseMap.showList": "Ver como lista",
   "courseMap.unavailable": "El mapa no puede cargarse en este dispositivo. La lista muestra los mismos campos.",
   "courseMap.locate": "Mostrar mi ubicación",

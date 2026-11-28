@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {simulatorCityForLocation,simulatorVenuesForCity,simulatorCapacities} from '../src/data/simulatorVenues.ts';
+import {simulatorCityForLocation,simulatorVenuesForCity,simulatorVenuesForMap,simulatorCapacities} from '../src/data/simulatorVenues.ts';
 import {createSimulatorSessions,simulatorStartInstant} from '../src/lib/simulatorSessions.ts';
 test('HK branches distinct; no cross-city or fallback',()=>{const hk=simulatorVenuesForCity('hk');assert.equal(hk.length,5);assert.equal(new Set(hk.map(v=>v.id)).size,5);assert.equal(simulatorVenuesForCity('nyc').length,8);assert.equal(simulatorCityForLocation('Hong Kong'),'hk');assert.equal(simulatorCityForLocation('London'),undefined);assert.deepEqual(simulatorVenuesForCity(undefined),[])});
 test('venue time conversion and DST rejection',()=>{assert.equal(simulatorStartInstant('2026-12-01','18:00','Asia/Hong_Kong'),'2026-12-01T10:00:00.000Z');assert.equal(simulatorStartInstant('2026-12-01','18:00','America/New_York'),'2026-12-01T23:00:00.000Z');assert.throws(()=>simulatorStartInstant('2027-03-14','02:30','America/New_York'),/nonexistent/);assert.throws(()=>simulatorStartInstant('2027-11-07','01:30','America/New_York'),/ambiguous/);});
@@ -184,4 +184,17 @@ test('automatic labels only try another option after an exact collision',async()
  await assert.rejects(withSimulatorLabel('purple-2',async label=>{unknown.push(label);throw Error('Failed to fetch')}),/Failed to fetch/);
  assert.deepEqual(unknown,['purple-2']);
  assert.equal(pendingSimulatorJoinSlot('malformed','also-bad'),null);
+});
+
+test('verified simulator map pins stay nearby and work without session or profile data',()=>{
+ const nyc={label:'New York, NY',coords:{lat:40.74,lng:-73.99}};
+ const hk={label:'Hong Kong',coords:{lat:22.3,lng:114.17}};
+ assert.equal(simulatorVenuesForMap(nyc,25).length,8);
+ assert.equal(simulatorVenuesForMap(hk,25).length,5);
+ assert.ok(simulatorVenuesForMap(nyc,1).length < 8);
+ assert.ok(simulatorVenuesForMap({label:'Jersey City',coords:{lat:40.7178,lng:-74.0431}},15).length>0);
+ assert.deepEqual(simulatorVenuesForMap({label:'London',coords:{lat:51.51,lng:-0.11}},100),[]);
+ assert.deepEqual(simulatorVenuesForMap(undefined,25),[]);
+ assert.equal(simulatorVenuesForMap({label:'Hong Kong'},25).length,5);
+ assert.equal(new Set([...simulatorVenuesForMap(nyc,25),...simulatorVenuesForMap(hk,25)].map(v=>JSON.stringify(v.coordinates))).size,13);
 });

@@ -302,7 +302,8 @@ export const ja: Record<TranslationKey, string> = {
   "swingAnalysis.followThrough": "フォロースルー",
 
   "nearbyCourses.title": "近くのゴルフコース",
-  "courseMap.showMap": "近くのゴルフコースを地図で見る",
+  "courseMap.showMap": "近くのゴルフ場とシミュレーターを地図で表示",
+  "courseMap.courseLegend": "ゴルフ場",
   "courseMap.showList": "リストで見る",
   "courseMap.unavailable": "この端末では地図を読み込めません。リストで同じコースを確認できます。",
   "courseMap.locate": "現在地を表示",

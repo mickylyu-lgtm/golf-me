@@ -302,7 +302,8 @@ export const ko: Record<TranslationKey, string> = {
   "swingAnalysis.followThrough": "팔로우스루",
 
   "nearbyCourses.title": "내 주변 골프장",
-  "courseMap.showMap": "내 주변 골프장을 지도로 보기",
+  "courseMap.showMap": "주변 골프장과 시뮬레이터 지도 보기",
+  "courseMap.courseLegend": "골프장",
   "courseMap.showList": "목록으로 보기",
   "courseMap.unavailable": "이 기기에서는 지도를 불러올 수 없어요. 목록에서 같은 골프장을 볼 수 있어요.",
   "courseMap.locate": "내 위치 보기",

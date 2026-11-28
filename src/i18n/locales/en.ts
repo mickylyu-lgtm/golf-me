@@ -314,7 +314,8 @@ export const en = {
   "swingAnalysis.followThrough": "Follow-through",
 
   "nearbyCourses.title": "Golf Courses Near You",
-  "courseMap.showMap": "Golf courses near you on a map",
+  "courseMap.showMap": "Golf courses and simulators near you on a map",
+  "courseMap.courseLegend": "Courses",
   "courseMap.showList": "Show as a list",
   "courseMap.unavailable": "The map can't load on this device. The list shows the same courses.",
   "courseMap.locate": "Show my location",

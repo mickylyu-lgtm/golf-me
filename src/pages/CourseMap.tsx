@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronRight, List, Locate, LocateFixed, LocateOff, MapPin, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, List, Locate, LocateFixed, LocateOff, MapPin, Monitor, Navigation, X } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import { Capacitor } from "@capacitor/core";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -16,6 +16,7 @@ import { useNearbyCourses } from "../lib/useCourseSearch";
 import type { DisplayCourseResult } from "../lib/useCourseSearch";
 import { resolveTravelRadiusMiles } from "../lib/matchPreferences";
 import { formatDistanceMiles } from "../lib/geo";
+import { simulatorVenuesForMap, type SimulatorVenue } from "../data/simulatorVenues";
 import type { PlayingArea } from "../lib/geo";
 import { matchHandpickedCourse } from "../lib/handpickedCourses";
 import { goBack } from "../lib/goBack";
@@ -102,6 +103,15 @@ function courseKey(c: DisplayCourseResult): string {
   return c.id ?? `${c.name}@${c.lat},${c.lng}`;
 }
 
+const SIMULATOR_KEY_PREFIX = "simulator:";
+const simulatorKey = (venue: SimulatorVenue) => SIMULATOR_KEY_PREFIX + venue.id;
+const SIMULATOR_PIN_SVG = PIN_SVG.replace(
+  '<circle cx="12" cy="11.5" r="4.2" fill="white"/>',
+  '<rect x="7" y="8" width="10" height="7" rx="1" fill="white"/><path d="M10 17h4" stroke="white" stroke-width="1.25" stroke-linecap="round"/>',
+);
+
+type MapPreview = { kind: "course"; course: DisplayCourseResult } | { kind: "simulator"; venue: SimulatorVenue };
+
 interface CourseMapState {
   area?: PlayingArea;
   // The course whose sheet is open (this history entry only).
@@ -138,19 +148,24 @@ export function CourseMap() {
   const { results, loading, error, retry } = useNearbyCourses(area, radiusMiles, MAP_COURSE_LIMIT);
   const mapped = results.filter((r) => r.lat != null && r.lng != null);
   const mappedKeys = mapped.map(courseKey).join("|");
+  const simulators = simulatorVenuesForMap(area, radiusMiles);
+  const simulatorKeys = simulators.map(simulatorKey).join("|");
+  const simulatorLabel = t("simulator.category");
+  const selectedSimulator = simulators.find((venue) => simulatorKey(venue) === selectedKey);
   const selected = mapped.find((r) => courseKey(r) === selectedKey) ?? null;
   const sheetCourse = routeState.sheet ? (mapped.find((r) => courseKey(r) === routeState.sheet) ?? null) : null;
 
-  // The card keeps showing the last course while it slides away.
-  const [cardCourse, setCardCourse] = useState<DisplayCourseResult | null>(selected);
-  if (selected && selected !== cardCourse) setCardCourse(selected);
+  // Keep card content mounted while sliding out, including when a pin is cleared.
+  const [preview, setPreview] = useState<MapPreview | null>(null);
+  if (selected && (preview?.kind !== "course" || preview.course !== selected)) setPreview({ kind: "course", course: selected });
+  if (selectedSimulator && (preview?.kind !== "simulator" || preview.venue !== selectedSimulator)) setPreview({ kind: "simulator", venue: selectedSimulator });
   // Same for the sheet's content while it slides down.
   const [shownSheetCourse, setShownSheetCourse] = useState<DisplayCourseResult | null>(sheetCourse);
   if (sheetCourse && sheetCourse !== shownSheetCourse) setShownSheetCourse(sheetCourse);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<Map<string, { marker: maplibregl.Marker; el: HTMLElement; shape: HTMLElement }>>(new Map());
+  const markersRef = useRef<Map<string, { marker: maplibregl.Marker; el: HTMLElement; shape: HTMLElement; simulator: boolean }>>(new Map());
   const cardRef = useRef<HTMLDivElement>(null);
   // The device's own position (locate button). Held only in these refs and
   // the marker: never React state, never sent or saved (lib/deviceLocation.ts).
@@ -174,7 +189,7 @@ export function CourseMap() {
   // Selecting a pin: highlight it and glide there in the same frame, at the
   // current zoom, with the pin landing above the card. A new glide replaces
   // one still running (MapLibre stops the previous camera animation).
-  function selectCourse(key: string, lngLat: [number, number]) {
+  function selectPin(key: string, lngLat: [number, number]) {
     setSelectedKey(key);
     const map = mapRef.current;
     if (!map) return;
@@ -186,8 +201,8 @@ export function CourseMap() {
       essential: false,
     });
   }
-  const selectCourseRef = useRef(selectCourse);
-  selectCourseRef.current = selectCourse;
+  const selectPinRef = useRef(selectPin);
+  selectPinRef.current = selectPin;
 
   // The map itself: created once, removed on leave.
   useEffect(() => {
@@ -368,7 +383,7 @@ export function CourseMap() {
           ? t("courseMap.locateUnsupported")
           : null;
 
-  // One pin per course, rebuilt only when the set of courses changes —
+  // One pin per course or verified simulator, rebuilt when the result set changes —
   // never for a selection (that only restyles, below).
   useEffect(() => {
     const map = mapRef.current;
@@ -376,33 +391,41 @@ export function CourseMap() {
     const markers = markersRef.current;
     for (const { marker } of markers.values()) marker.remove();
     markers.clear();
-    if (mapped.length === 0) return;
+    if (mapped.length === 0 && simulators.length === 0) return;
     const bounds = new maplibregl.LngLatBounds();
-    for (const course of mapped) {
-      const key = courseKey(course);
-      const lngLat: [number, number] = [course.lng!, course.lat!];
+    const addPin = (key: string, name: string, lngLat: [number, number], simulator: boolean) => {
       // MapLibre positions the button with an inline transform on every
       // frame, so the button itself must never transition (pins would trail
       // the map); only the inner shape animates its highlight.
       const el = document.createElement("button");
       el.type = "button";
-      el.setAttribute("aria-label", course.name);
+      el.setAttribute("aria-label", name);
+      el.dataset.mapPin = simulator ? "simulator" : "course";
       el.className = "block h-8 w-6";
       const shape = document.createElement("span");
       // Starts hidden and a little low; revealed below once the map has drawn.
       shape.className =
         "block h-full w-full origin-bottom translate-y-1.5 text-fairway-600 opacity-0 drop-shadow transition-[scale,color,opacity,translate] duration-300 ease-out motion-reduce:transition-none";
-      shape.innerHTML = PIN_SVG;
+      if (simulator) {
+        shape.classList.replace("text-fairway-600", "text-violet-600");
+        el.classList.add("w-8");
+        el.classList.remove("w-6");
+      }
+      shape.innerHTML = simulator ? SIMULATOR_PIN_SVG : PIN_SVG;
       el.appendChild(shape);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        selectCourseRef.current(key, lngLat);
+        selectPinRef.current(key, lngLat);
       });
       const marker = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat(lngLat).addTo(map);
-      markers.set(key, { marker, el, shape });
+      markers.set(key, { marker, el, shape, simulator });
       bounds.extend(lngLat);
+    };
+    for (const course of mapped) addPin(courseKey(course), course.name, [course.lng!, course.lat!], false);
+    for (const venue of simulators) {
+      addPin(simulatorKey(venue), `${simulatorLabel}: ${venue.name} · ${venue.area}`, [venue.coordinates.lng, venue.coordinates.lat], true);
     }
-    if (fittedAreaRef.current !== areaId) {
+    if (fittedAreaRef.current !== areaId && (mapped.length > 0 || lat == null || lng == null)) {
       fittedAreaRef.current = areaId;
       if (lat != null && lng != null) bounds.extend([lng, lat]);
       try {
@@ -441,21 +464,21 @@ export function CourseMap() {
     };
     // Keyed on the result set, not the array identity of each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mappedKeys]);
+  }, [mappedKeys, simulatorKeys, simulatorLabel, areaId]);
 
   // The selected pin is larger and darker, and drawn above its neighbours.
   useEffect(() => {
-    for (const [key, { el, shape }] of markersRef.current) {
+    for (const [key, { el, shape, simulator }] of markersRef.current) {
       const on = key === selectedKey;
       shape.classList.toggle("scale-125", on);
-      shape.classList.toggle("text-brand-forest-deep", on);
-      shape.classList.toggle("text-fairway-600", !on);
+      shape.classList.toggle(simulator ? "text-violet-900" : "text-brand-forest-deep", on);
+      shape.classList.toggle(simulator ? "text-violet-600" : "text-fairway-600", !on);
       el.style.zIndex = on ? "2" : "";
       el.setAttribute("aria-pressed", String(on));
     }
     rememberCamera();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedKey, mappedKeys]);
+  }, [selectedKey, mappedKeys, simulatorKeys, simulatorLabel, areaId]);
 
   function openSheet(course: DisplayCourseResult) {
     navigate("/courses/map", { state: { area, sheet: courseKey(course) } satisfies CourseMapState });
@@ -487,7 +510,7 @@ export function CourseMap() {
     },
   };
 
-  const cardShown = selected !== null && !sheetCourse;
+  const cardShown = (selected !== null || Boolean(selectedSimulator)) && !sheetCourse;
   const sheetOpen = sheetCourse !== null;
 
   return (
@@ -530,6 +553,12 @@ export function CourseMap() {
             <List size={17} />
           </button>
         </div>
+        {!mapFailed && simulators.length > 0 && (
+          <ul className="flex w-fit flex-wrap gap-x-3 gap-y-1 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
+            <li className="flex items-center gap-1.5"><MapPin size={13} className="text-fairway-600" aria-hidden="true" />{t("courseMap.courseLegend")}</li>
+            <li className="flex items-center gap-1.5"><Monitor size={13} className="text-violet-700" aria-hidden="true" />{t("simulator.title")}</li>
+          </ul>
+        )}
         {(loading || error) && (
           <div className="pointer-events-auto rounded-2xl bg-white/95 p-3 shadow-md">
             <CourseSearchStatus loading={loading} error={error} onRetry={retry} />
@@ -542,7 +571,7 @@ export function CourseMap() {
             </Button>
           </div>
         )}
-        {area && !loading && !error && mapped.length === 0 && (
+        {area && !loading && !error && mapped.length === 0 && simulators.length === 0 && (
           <p className="pointer-events-auto rounded-2xl bg-white/95 p-3 text-center text-sm text-slate-500 shadow-md">{t("nearbyCourses.emptyTitle")}</p>
         )}
         {locateMessage && (
@@ -587,18 +616,36 @@ export function CourseMap() {
           cardShown ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        {cardCourse && (
+        {preview?.kind === "course" && (
           <button
-            onClick={() => openSheet(cardCourse)}
+            onClick={() => openSheet(preview.course)}
             tabIndex={cardShown ? 0 : -1}
             className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-lg transition active:scale-[0.99]"
           >
-            <CardThumbAndName key={courseKey(cardCourse)} course={cardCourse} />
+            <CardThumbAndName key={courseKey(preview.course)} course={preview.course} />
             <span className="shrink-0 text-sm font-semibold text-slate-500">
-              {cardCourse.distanceMiles != null ? formatDistanceMiles(cardCourse.distanceMiles) : t("nearbyCourses.distanceUnknown")}
+              {preview.course.distanceMiles != null ? formatDistanceMiles(preview.course.distanceMiles) : t("nearbyCourses.distanceUnknown")}
             </span>
             <ChevronRight size={18} className="shrink-0 text-slate-400" />
           </button>
+        )}
+        {preview?.kind === "simulator" && (
+          <div className={`${cardShown ? "pointer-events-auto" : ""} rounded-2xl bg-white p-4 shadow-lg`}>
+            <div className="flex items-start gap-3">
+              <span className="rounded-xl bg-violet-100 p-2.5 text-violet-700"><Monitor size={19} aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <span className="text-xs font-semibold text-violet-800">{simulatorLabel}</span>
+                <h2 className="text-base font-bold text-slate-900">{preview.venue.name} · {preview.venue.area}</h2>
+                <p className="text-sm text-slate-600">{preview.venue.address}</p>
+              </div>
+              <button type="button" aria-label={t("common.close")} tabIndex={cardShown ? 0 : -1} onClick={() => setSelectedKey(null)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(preview.venue.address)}`}
+              target="_blank" rel="noopener noreferrer" tabIndex={cardShown ? 0 : -1}
+              className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-violet-800 hover:bg-violet-50">
+              <Navigation size={16} aria-hidden="true" />{t("coursePage.directions")}
+            </a>
+          </div>
         )}
       </div>
 

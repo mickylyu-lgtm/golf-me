@@ -302,7 +302,8 @@ export const zhCN: Record<TranslationKey, string> = {
   "swingAnalysis.followThrough": "收杆",
 
   "nearbyCourses.title": "附近的高尔夫球场",
-  "courseMap.showMap": "在地图上查看附近的高尔夫球场",
+  "courseMap.showMap": "在地图上查看附近的高尔夫球场和模拟器",
+  "courseMap.courseLegend": "球场",
   "courseMap.showList": "以列表查看",
   "courseMap.unavailable": "此设备无法加载地图。列表中显示的是相同的球场。",
   "courseMap.locate": "显示我的位置",

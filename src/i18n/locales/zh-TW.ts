@@ -302,7 +302,8 @@ export const zhTW: Record<TranslationKey, string> = {
   "swingAnalysis.followThrough": "收桿",
 
   "nearbyCourses.title": "附近的高爾夫球場",
-  "courseMap.showMap": "在地圖上查看附近的高爾夫球場",
+  "courseMap.showMap": "在地圖上查看附近的高爾夫球場和模擬器",
+  "courseMap.courseLegend": "球場",
   "courseMap.showList": "以列表查看",
   "courseMap.unavailable": "此裝置無法載入地圖。列表中顯示的是相同的球場。",
   "courseMap.locate": "顯示我的位置",
