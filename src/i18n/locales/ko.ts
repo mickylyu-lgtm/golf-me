@@ -62,6 +62,7 @@ export const ko: Record<TranslationKey, string> = {
   "simulator.host": "시뮬레이터 모임 만들기",
   "simulator.course": "골프장",
   "simulator.category": "시뮬레이터",
+  "simulator.examplePhoto": "예시 사진",
   "simulator.what": "어떤 모임을 만드시나요?",
   "simulator.disclaimer": "함께할 골퍼를 찾고 타석은 시설에 직접 예약하세요. GolfMe는 타석을 예약하거나 이용 가능 여부를 확인하지 않습니다.",
   "simulator.loadError": "모임을 불러오지 못했습니다. 다시 시도하세요.",

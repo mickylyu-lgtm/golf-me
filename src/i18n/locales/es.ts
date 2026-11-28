@@ -62,6 +62,7 @@ export const es: Record<TranslationKey, string> = {
   "simulator.host": "Organizar sesión de simulador",
   "simulator.course": "Campo",
   "simulator.category": "Simulador",
+  "simulator.examplePhoto": "Foto de ejemplo",
   "simulator.what": "¿Qué quieres organizar?",
   "simulator.disclaimer": "Encuentra tu grupo. Reserva directamente con el local. GolfMe no reserva puestos ni verifica disponibilidad.",
   "simulator.loadError": "No se pudieron cargar las sesiones. Inténtalo de nuevo.",

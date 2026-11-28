@@ -5,6 +5,7 @@ import {simulatorCityForLocation,simulatorVenuesForCity} from '../../data/simula
 import {clearSimulatorCreateKey,readSimulatorCreateKey,saveSimulatorCreateKey,isDefinitiveSimulatorCreateFailure,isSimulatorRecoveryLabel,pendingSimulatorJoinSlot,SIMULATOR_RECOVERY_LABELS,simulatorStartInstant,withSimulatorLabel,type SimulatorDraft,type SimulatorRecoveryLabel,type SimulatorSession,type createSimulatorSessions} from '../../lib/simulatorSessions';
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { SimulatorRecoveryCode } from "./SimulatorRecoveryCode";
+import { SimulatorRoundBanner } from "./SimulatorRoundBanner";
 import { simulatorLabelText } from "./SimulatorLabelSelect";
 type Api=ReturnType<typeof createSimulatorSessions>;
 /** Real persistence view; dependency injection keeps local verification isolated from production. */
@@ -114,11 +115,30 @@ export function SimulatorSessions({api,locationLabel,initialHosting=false,actorI
  {hosting?<form className="space-y-4" onSubmit={e=>{e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);let startsAt:string;try{startsAt=simulatorStartInstant(String(f.get('date')),String(f.get('time')),current.timezone)}catch{setError(t("simulator.invalidTime"));return}post({venueId:current.id,startsAt,durationMinutes:Number(f.get('duration')) as SimulatorDraft["durationMinutes"],capacity:Number(f.get('capacity')) as SimulatorDraft["capacity"]})}}>
  <label className="block">{t("simulator.venue")}<select className={field} value={current.id} onChange={e=>setVenue(e.target.value)} disabled={busy}>{venues.map(v=><option key={v.id} value={v.id}>{v.name} · {v.area}</option>)}</select></label><p className="text-xs">{current.address} · {current.timezone}</p>
  <label className="block">{t("simulator.date")}<input className={field} name="date" type="date" required disabled={busy}/></label><label className="block">{t("simulator.time")}<input className={field} name="time" type="time" required disabled={busy}/></label>
- <label className="block">{t("simulator.duration")}<select className={field} name="duration" disabled={busy}>{[60,90,120].map(n=><option key={n} value={n}>{t("simulator.minutes",{count:n})}</option>)}</select></label><label className="block">{t("simulator.size")}<select className={field} name="capacity" key={current.id} disabled={busy}>{simulatorCapacities(current).map(n=><option key={n} value={n}>{t("simulator.golfers",{count:n})}</option>)}</select></label><label className="flex gap-3 text-sm"><input type="checkbox" required disabled={busy}/>{t("simulator.ack")}</label><button disabled={busy} className={field}>{busy?t("simulator.saving"):t("simulator.post")}</button></form>:<><button className={field} disabled={busy} onClick={()=>setHosting(true)}>{t("simulator.host")}</button><button className={field} disabled={busy} onClick={()=>void act(refresh,t("simulator.refreshed"))}>{t("simulator.refresh")}</button>{rows.length===0&&<p>{t("simulator.empty",{area:locationLabel})}</p>}{rows.map(row=>{const v=venues.find(v=>v.id===row.venue_id);return <article key={row.id} className="rounded-3xl border border-slate-200 bg-white p-5" data-session-id={row.id}><span className="text-xs font-semibold">{t("simulator.category")}</span><h3 className="mt-2 font-bold">{v?`${v.name} · ${v.area}`:t("simulator.session")}</h3><p>{new Intl.DateTimeFormat(locale,{timeZone:v?.timezone??current.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(row.starts_at))} · {t("simulator.minutes",{count:row.duration_minutes})}</p><p>{t("simulator.occupancy",{occupied:row.occupied,capacity:row.capacity})}</p>{row.is_host?<button className={field} disabled={busy} onClick={()=>{if(city)setCancelTarget({id:row.id,city})}}>{t("simulator.cancel")}</button>:row.joined?<button className={field} disabled={busy} onClick={()=>void act(()=>api.leave(row.id),t("simulator.left"))}>{t("simulator.leave")}</button>:<button className={field} disabled={busy||row.occupied>=row.capacity} onClick={()=>join(row.id)}>{row.occupied>=row.capacity?t("simulator.full"):t("simulator.join")}</button>}{(row.joined||row.is_host)&&<details className="mt-3 text-sm text-slate-600">
-  <summary className="cursor-pointer font-medium">{t("simulator.manageThisSession")}</summary>
-  {isSimulatorRecoveryLabel(row.own_recovery_label)&&<p className="mt-2">{t("simulator.labelReminder",{label:simulatorLabelText(row.own_recovery_label,t)})}</p>}
-  <SimulatorRecoveryCode api={api} sessionId={row.id}/>
- </details>}</article>})}</>}
+ <label className="block">{t("simulator.duration")}<select className={field} name="duration" disabled={busy}>{[60,90,120].map(n=><option key={n} value={n}>{t("simulator.minutes",{count:n})}</option>)}</select></label><label className="block">{t("simulator.size")}<select className={field} name="capacity" key={current.id} disabled={busy}>{simulatorCapacities(current).map(n=><option key={n} value={n}>{t("simulator.golfers",{count:n})}</option>)}</select></label><label className="flex gap-3 text-sm"><input type="checkbox" required disabled={busy}/>{t("simulator.ack")}</label><button disabled={busy} className={field}>{busy?t("simulator.saving"):t("simulator.post")}</button></form>:<><button className={field} disabled={busy} onClick={()=>setHosting(true)}>{t("simulator.host")}</button><button className={field} disabled={busy} onClick={()=>void act(refresh,t("simulator.refreshed"))}>{t("simulator.refresh")}</button>{rows.length===0&&<p>{t("simulator.empty",{area:locationLabel})}</p>}{rows.map(row => {
+  const v = venues.find(v => v.id === row.venue_id);
+  return (
+   <article key={row.id} className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" data-session-id={row.id}>
+    <SimulatorRoundBanner />
+    <div>
+     <span className="inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">{t("simulator.category")}</span>
+     <h3 className="mt-2 font-bold">{v ? `${v.name} · ${v.area}` : t("simulator.session")}</h3>
+     <p>{new Intl.DateTimeFormat(locale, {timeZone:v?.timezone??current.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(row.starts_at))} · {t("simulator.minutes",{count:row.duration_minutes})}</p>
+     <p>{t("simulator.occupancy",{occupied:row.occupied,capacity:row.capacity})}</p>
+     {row.is_host
+      ? <button className={field} disabled={busy} onClick={()=>{if(city)setCancelTarget({id:row.id,city})}}>{t("simulator.cancel")}</button>
+      : row.joined
+       ? <button className={field} disabled={busy} onClick={()=>void act(()=>api.leave(row.id),t("simulator.left"))}>{t("simulator.leave")}</button>
+       : <button className={field} disabled={busy||row.occupied>=row.capacity} onClick={()=>join(row.id)}>{row.occupied>=row.capacity?t("simulator.full"):t("simulator.join")}</button>}
+     {(row.joined||row.is_host)&&<details className="mt-3 text-sm text-slate-600">
+      <summary className="cursor-pointer font-medium">{t("simulator.manageThisSession")}</summary>
+      {isSimulatorRecoveryLabel(row.own_recovery_label)&&<p className="mt-2">{t("simulator.labelReminder",{label:simulatorLabelText(row.own_recovery_label,t)})}</p>}
+      <SimulatorRecoveryCode api={api} sessionId={row.id}/>
+     </details>}
+    </div>
+   </article>
+  );
+ })}</>}
  {cancelTarget && cancelTarget.city===city && <ConfirmDialog
   title={t("simulator.recoveryReviewCancel")}
   message={t("simulator.confirmCancel")}

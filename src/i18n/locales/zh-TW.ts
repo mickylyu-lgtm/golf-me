@@ -62,6 +62,7 @@ export const zhTW: Record<TranslationKey, string> = {
   "simulator.host": "發起模擬器活動",
   "simulator.course": "球場",
   "simulator.category": "模擬器",
+  "simulator.examplePhoto": "示意照片",
   "simulator.what": "你想發起甚麼活動？",
   "simulator.disclaimer": "找到球友後，請直接向場館預訂打位。GolfMe 不預訂打位，也不核實空位。",
   "simulator.loadError": "無法載入活動，請重試。",

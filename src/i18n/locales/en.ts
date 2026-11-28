@@ -63,6 +63,7 @@ export const en = {
   "simulator.host": "Host a simulator session",
   "simulator.course": "Course",
   "simulator.category": "Simulator",
+  "simulator.examplePhoto": "Example photo",
   "simulator.what": "What are you hosting?",
   "simulator.disclaimer": "Find your group. Reserve your bay directly with the venue. GolfMe does not reserve bays or verify availability.",
   "simulator.loadError": "Could not load sessions. Please retry.",
