@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { simulatorVenues, type SimulatorCity } from "../data/simulatorVenues";
+import type { SimulatorCity } from "../data/simulatorVenues";
 import type { SimulatorApi } from "./simulatorApiContext";
 import type { SimulatorSession } from "./simulatorSessions";
-
-const cities = [...new Set(simulatorVenues.map((venue) => venue.city))];
 
 export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCity | undefined) {
   const [snapshot, setSnapshot] = useState<{
@@ -24,7 +22,9 @@ export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCit
   useEffect(() => {
     if (!api) return;
     let current = true;
-    void Promise.allSettled(cities.map((city) => api.list(city))).then((results) => {
+    // One request for hosted rows regardless of market, plus the selected
+    // market's discovery listings. Expanding the catalog adds no fan-out.
+    void Promise.allSettled([api.listHosted(), city ? api.list(city) : Promise.resolve([])]).then((results) => {
       if (!current) return;
       const rows = new Map<string, SimulatorSession>();
       let failed = false;
@@ -35,7 +35,7 @@ export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCit
         }
         for (const row of result.value) {
           if (typeof row?.is_host !== "boolean" || !Number.isFinite(Date.parse(row.starts_at))) continue;
-          if (row.is_host || cities[index] === city) rows.set(row.id, row);
+          if (index !== 0 || row.is_host) rows.set(row.id, row);
         }
       }
       setSnapshot({ api, city, rows: [...rows.values()], failed });

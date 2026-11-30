@@ -1,8 +1,7 @@
-import type { SimulatorCity } from "../data/simulatorVenues";
+import { simulatorMetro, type SimulatorCity } from "../data/simulatorVenues.ts";
 
 export const SIMULATOR_BAY_PRICE_MAX_MINOR = 1_000_000;
-const currencies = { nyc:"USD", hk:"HKD", london:"GBP", manchester:"GBP", edinburgh:"GBP" } as const satisfies Record<SimulatorCity,string>;
-export const simulatorCurrency = (city: SimulatorCity) => currencies[city];
+export const simulatorCurrency = (city: SimulatorCity) => simulatorMetro[city]?.currency;
 
 export function parseSimulatorBayPrice(raw: string): number | null {
   const cleaned = raw.trim();
@@ -16,7 +15,7 @@ export function parseSimulatorBayPrice(raw: string): number | null {
 
 export function simulatorBayPriceParts(totalMinor: number | null | undefined, capacity: number, city: SimulatorCity | undefined, locale: string) {
   if (totalMinor == null || !Number.isInteger(totalMinor) || totalMinor < 0 || totalMinor > SIMULATOR_BAY_PRICE_MAX_MINOR ||
-      !city || !Object.hasOwn(currencies,city) || !Number.isInteger(capacity) || capacity < 2 || capacity > 6) return null;
+      !city || !Object.hasOwn(simulatorMetro,city) || !Number.isInteger(capacity) || capacity < 2 || capacity > 6) return null;
   const formatter = new Intl.NumberFormat(locale, { style:"currency", currency:simulatorCurrency(city), currencyDisplay:"code" });
   return { total:formatter.format(totalMinor / 100), each:formatter.format(totalMinor / 100 / capacity) };
 }

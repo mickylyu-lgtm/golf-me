@@ -27,7 +27,7 @@ const server = await createServer({
           };
           result.data = liveFixture.round.id;
         } else if (name === "list_simulator_sessions" || name === "list_simulator_sessions_with_price") {
-          result.data = liveFixture.round && args.city === "nyc" ? [{
+          result.data = liveFixture.round && (args.city === "nyc" || (name === "list_simulator_sessions_with_price" && args.city === null && role === "host")) ? [{
             ...liveFixture.round, occupied: liveFixture.joined ? 2 : 1,
             is_host: role === "host", joined: role === "host" || liveFixture.joined,
             own_recovery_label: role === "host" || liveFixture.joined ? "blue-1" : null,
@@ -53,7 +53,7 @@ const fixtureApi = createSimulatorSessions(async (name, args) => {
   if (role) return await (await fetch("/__simulator-round-test", {
     method: "POST", body: JSON.stringify({name, args, role}),
   })).json();
-  const hk = args.city === "hk";
+  const hk = args.city === "hk" || (args.city == null && name === "list_simulator_sessions_with_price");
   if (new URLSearchParams(window.location.search).has("fixtureHost")) sessionStorage.setItem("fixtureSimulatorHost", "1");
   const hostFixture = sessionStorage.getItem("fixtureSimulatorHost") === "1";
   if (name === "cancel_simulator_session") {
@@ -61,7 +61,8 @@ const fixtureApi = createSimulatorSessions(async (name, args) => {
     return { data: null, error: null };
   }
   if (!["list_simulator_sessions", "list_simulator_sessions_with_price"].includes(name)) throw new Error("Unexpected fixture RPC " + name);
-  if(!args.city) return {data:[],error:null};
+  if(!args.city && !(name==="list_simulator_sessions_with_price" && hostFixture)) return {data:[],error:null};
+  if (args.city && !["hk","nyc"].includes(args.city)) return {data:[],error:null};
   const host = hk && hostFixture;
   const id = hk ? "11223344-1111-4111-8111-111122223333" : "11223344-1111-4111-8111-111122223334";
   return { data: window.__simulatorCancelled === id ? [] : [{
@@ -131,6 +132,11 @@ try {
       await page.screenshot({path:process.env.SIMULATOR_SCREENSHOTS + "/" + file});
     }
   }
+  await page.goto(base + "/golf-calls/new?session=simulator&loc=Los+Angeles%2C+CA");
+  const venueOptions = page.locator("select").first().getByRole("option");
+  await venueOptions.filter({hasText:"Swing Factory Golf"}).waitFor({state:"attached"});
+  assert.equal(await venueOptions.count(),5);
+  await page.goBack();
   const hosted = page.getByRole("region", {name:"Rounds you're hosting"});
   const simulator = hosted.locator("article[data-session-id]");
   const course = hosted.getByText("Skyway Golf Course", {exact:true});
@@ -206,11 +212,15 @@ try {
   const id = liveFixture.round.id;
   const round = (page) => page.locator('article[data-session-id="' + id + '"]');
   await host.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').waitFor();
-  const guestListsNyc = guest.waitForResponse(r=>r.url().endsWith("/__simulator-round-test") && r.request().postDataJSON()?.args?.city==="nyc");
+  await host.goto(base + "/find?tab=rounds&loc=Los+Angeles%2C+CA");
+  await round(host).getByRole("link",{name:"View round",exact:true}).click();
+  await host.waitForURL("**/golf-calls/simulator/nyc/*");
+  await round(host).getByRole("button",{name:"Cancel session",exact:true}).waitFor();
+  const guestListsHk = guest.waitForResponse(r=>r.url().endsWith("/__simulator-round-test") && r.request().postDataJSON()?.args?.city==="hk");
   await guest.goto(base + "/find?tab=rounds&loc=Hong+Kong&simFixtureRole=guest");
   const guestNotice=guest.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
   if (await guestNotice.isVisible()) await guestNotice.click();
-  await guestListsNyc;
+  await guestListsHk;
   assert.equal(await round(guest).count(),0,"other cities should not show the NYC guest round");
   await guest.goto(base + "/find?tab=rounds&loc=New+York&simFixtureRole=guest");
   await round(guest).getByRole("heading",{name:"Five Iron Golf · Grand Central",exact:true}).waitFor();

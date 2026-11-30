@@ -163,6 +163,7 @@ export function createSimulatorSessions(rpc:SimulatorRpc, pricing = false) {
    return Array.isArray(rows) && rows.length===0;
   },
   list:(city:SimulatorCity)=>call<SimulatorSession[]>(pricing ? 'list_simulator_sessions_with_price' : 'list_simulator_sessions',{city}),
+  listHosted:()=>call<SimulatorSession[]>('list_simulator_sessions_with_price',{city:null}),
   create:(d:SimulatorDraft)=>{
    const input={request_id:d.requestId,venue_id:d.venueId,starts_at:d.startsAt,duration_minutes:d.durationMinutes,capacity:d.capacity,recovery_label:d.recoveryLabel};
    return !pricing && d.bayTotalMinor==null ? call<string>('create_simulator_session',input)

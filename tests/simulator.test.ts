@@ -4,13 +4,22 @@ import assert from 'node:assert/strict';
 import {simulatorCityForLocation,simulatorVenues,simulatorVenuesForCity,simulatorVenuesForMap,simulatorCapacities} from '../src/data/simulatorVenues.ts';
 import {createSimulatorSessions,simulatorStartInstant} from '../src/lib/simulatorSessions.ts';
 test('verified catalog serves only matching metros',()=>{
- const entries = [['Hong Kong','hk',8],['New York, NY','nyc',10],['London, England, United Kingdom','london',4],['Manchester, Greater Manchester, United Kingdom','manchester',1],['Edinburgh, Scotland, United Kingdom','edinburgh',1]] as const;
+ const entries = [
+  ['Hong Kong','hk',11], ['New York, NY','nyc',10], ['London, England, United Kingdom','london',6],
+  ['Manchester, Greater Manchester, United Kingdom','manchester',3], ['Edinburgh, Scotland, United Kingdom','edinburgh',2],
+  ['Los Angeles, CA','los-angeles',5], ['Pasadena, California, United States','los-angeles',5],
+  ['Los Angeles, Los Angeles County, California, United States','los-angeles',5], ['San Francisco, CA','san-francisco',2],
+  ['Chicago, Illinois','chicago',2], ['Boston, MA','boston',2], ['Seattle, WA','seattle',1],
+  ['Washington, DC','washington-dc',1], ['Philadelphia, PA','philadelphia',1],
+  ['Toronto, Ontario, Canada','toronto',3], ['Singapore','singapore',3],
+  ['Sydney, NSW, Australia','sydney',2], ['Dubai, Dubai, United Arab Emirates','dubai',2],
+ ] as const;
  for(const [label, city, count] of entries) {
   assert.equal(simulatorCityForLocation(label),city,label);
   assert.equal(simulatorVenuesForCity(city).length,count,city);
  }
- assert.equal(new Set(simulatorVenues.map(venue=>venue.id)).size,24);
- for(const label of ['United Kingdom','Wales','London, Ontario, Canada','Manchester, New Hampshire, United States','Edinburgh, Indiana, United States']) assert.equal(simulatorCityForLocation(label),undefined,label);
+ assert.equal(new Set(simulatorVenues.map(venue=>venue.id)).size,56);
+ for(const label of ['United Kingdom','Wales','London, Ontario, Canada','Manchester, New Hampshire, United States','Edinburgh, Indiana, United States','Burbank, Illinois','Toronto, Ohio','Sydney, Nova Scotia, Canada','Cambridge, England, United Kingdom','Washington']) assert.equal(simulatorCityForLocation(label),undefined,label);
  assert.deepEqual(simulatorVenuesForCity(undefined),[]);
 });
 test('client venue catalog stays in sync with the database seeds',()=>{
@@ -19,6 +28,7 @@ test('client venue catalog stays in sync with the database seeds',()=>{
   '20261128203201_simulator_venue_reference.sql',
   '20261128212936_expand_nyc_simulator_venues.sql',
   '20261130041107_expand_simulator_venues_hk_uk_nyc.sql',
+  '20261130205502_expand_simulator_major_metros.sql',
  ]) {
   const sql = readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8');
   for(const [,id,city,name,address,timezone,capacity] of sql.matchAll(/\('([^']+)','([^']+)','([^']+)','([^']+)','([^']+)',([2-6])\)/g)){
@@ -215,12 +225,13 @@ test('verified simulator map pins stay nearby and work without session or profil
  const nyc={label:'New York, NY',coords:{lat:40.74,lng:-73.99}};
  const hk={label:'Hong Kong',coords:{lat:22.3,lng:114.17}};
  assert.equal(simulatorVenuesForMap(nyc,25).length,10);
- assert.equal(simulatorVenuesForMap(hk,25).length,8);
+ assert.equal(simulatorVenuesForMap(hk,25).length,11);
  assert.ok(simulatorVenuesForMap(nyc,1).length < 10);
  assert.ok(simulatorVenuesForMap({label:'Jersey City',coords:{lat:40.7178,lng:-74.0431}},15).length>0);
- assert.equal(simulatorVenuesForMap({label:'London',coords:{lat:51.51,lng:-0.11}},25).length,4);
+ assert.equal(simulatorVenuesForMap({label:'London',coords:{lat:51.51,lng:-0.11}},25).length,6);
  assert.deepEqual(simulatorVenuesForMap({label:'Cardiff',coords:{lat:51.48,lng:-3.18}},25),[]);
  assert.deepEqual(simulatorVenuesForMap(undefined,25),[]);
- assert.equal(simulatorVenuesForMap({label:'Hong Kong'},25).length,8);
- assert.equal(new Set([...simulatorVenuesForMap(nyc,25),...simulatorVenuesForMap(hk,25)].map(v=>JSON.stringify(v.coordinates))).size,18);
+ assert.equal(simulatorVenuesForMap({label:'Los Angeles',coords:{lat:34.05,lng:-118.25}},25).length,5);
+ assert.equal(simulatorVenuesForMap({label:'Hong Kong'},25).length,11);
+ assert.equal(new Set([...simulatorVenuesForMap(nyc,25),...simulatorVenuesForMap(hk,25)].map(v=>JSON.stringify(v.coordinates))).size,21);
 });
