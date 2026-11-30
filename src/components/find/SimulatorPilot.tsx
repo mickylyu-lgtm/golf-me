@@ -53,8 +53,8 @@ function SimulatorDemo({ initialHosting = false, onHost, onBack, locationLabel =
  </section>;
 }
 
-export function SimulatorPilot(props:Parameters<typeof SimulatorDemo>[0]) {
+export function SimulatorPilot(props:Parameters<typeof SimulatorDemo>[0] & { discoveryOnly?: boolean }) {
  const api=useSimulatorApi();
  const {authUser}=useAuth();
- return api?<SimulatorSessions key={authUser?.id ?? "fixture"} api={api} actorId={authUser?.id} locationLabel={props.locationLabel??'New York'} initialHosting={props.initialHosting}/>:<SimulatorDemo {...props}/>;
+ return api?<SimulatorSessions key={authUser?.id ?? "fixture"} api={api} actorId={authUser?.id} locationLabel={props.locationLabel??'New York'} initialHosting={props.initialHosting} discoveryOnly={props.discoveryOnly}/>:<SimulatorDemo {...props}/>;
 }

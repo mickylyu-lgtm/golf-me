@@ -1,3 +1,11 @@
+## November 30: unified Hosted Rounds (local candidate)
+
+Play → Rounds shows upcoming simulator and course rounds you host in one section. The Simulator badge distinguishes indoor cards without a second hosted list. The Simulators tab remains for discovery and points hosts back to their rounds. Course details, simulator management/cancellation, and recovery remain available. Course Auto-Match, feature eligibility, and booking rules are unchanged.
+
+Uses the existing city-scoped, upcoming simulator feed for supported markets, with owner filtering on the client and no schema, permissions, production data, or native changes. As before, unavailable sessions use the existing recovery path. The feed has a 100-row-per-city limit; a dedicated hosted-session endpoint would be needed to remove that limit if the pilot outgrows it.
+
+Next: get push approval, then verify the deployment and smoke-test both card types with an authorized live account. No push or deploy yet.
+
 ## November 24: Course Journal Home round cards
 
 Home's existing round strip uses the approved photo-first Course Journal layout: larger venue media, scannable date/time and course name, and a separate open-places and estimated-price row. Existing status, people, detail and host-sharing behavior is unchanged. Real photos remain preferred with attribution; aerial imagery is explicitly labeled, while the generic illustration never claims to show the venue. No new imagery API, backend, Simulator, or native build changes.

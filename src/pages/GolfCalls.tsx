@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight, MapPinned, Plus, Search, Share2, SlidersHorizontal, Target, X } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -17,7 +17,7 @@ import type { GolfCall } from "../types";
 import { isMatchedSearch, parseRoundSearch, quickAutoMatchSearch } from "../lib/roundSearchParams";
 import { computeCallCompatibility } from "../lib/compatibility";
 import { matchesWhen } from "../lib/roundFilters";
-import { isPastRound } from "../lib/golfCall";
+import { isPastRound, roundSortTime } from "../lib/golfCall";
 import { isImeComposing } from "../lib/isImeComposing";
 import { effectiveNewPreferences } from "../lib/matchPreferences";
 import { evaluatePreferenceMatch } from "../lib/preferenceMatch";
@@ -28,11 +28,17 @@ import { AUTO_MATCH_TUTORIAL_ID, COURSE_MAP_TUTORIAL_ID } from "../lib/tutorialS
 import { useShareActions } from "../lib/useShareActions";
 import { hostedFirst } from "../lib/hostedFirst";
 
+import { HostedSimulatorRound } from "../components/find/HostedSimulatorRound";
+import { simulatorVenues } from "../data/simulatorVenues";
+import { useSimulatorApi } from "../lib/simulatorApiContext";
+import { useHostedSimulators } from "../lib/useHostedSimulators";
+
 interface GolfCallsProps {
   embedded?: boolean;
+  showHostedSimulators?: boolean;
 }
 
-export function GolfCalls({ embedded = false }: GolfCallsProps) {
+export function GolfCalls({ embedded = false, showHostedSimulators = false }: GolfCallsProps) {
   const { currentUser, golfCalls, getGolfer, followingGolfers, circleGolfers, playedWithIds } = useData();
   const { isDemo } = useAuth();
   const rounds = useRealRounds();
@@ -48,6 +54,14 @@ export function GolfCalls({ embedded = false }: GolfCallsProps) {
   // Shared parser (roundSearchParams.ts) -- the same one FindRoundModal and
   // Auto-Match use, so a search reads back exactly as it was written.
   const isMatched = isMatchedSearch(searchParams);
+  const { pathname } = useLocation();
+  const simulatorApi = useSimulatorApi();
+  // Course-specific Auto-Match preferences do not apply to simulator sessions.
+  const hostedApi = showHostedSimulators && pathname === "/find" && !isMatched ? simulatorApi : null;
+  const hostedSimulators = useHostedSimulators(hostedApi);
+  const removeSimulator = hostedSimulators.remove;
+  const [cancelledApi, setCancelledApi] = useState<typeof hostedApi>(null);
+
   const { when, radius, intent, budgetMax, skill, vibe: vibeFilter, walk, date: customDate } = useMemo(
     () => parseRoundSearch(searchParams),
     [searchParams],
@@ -139,6 +153,20 @@ export function GolfCalls({ embedded = false }: GolfCallsProps) {
   // never mistaken for someone else's round further down the list.
   const myHosted = results.filter((c) => c.hostId === currentUser.id);
   const otherRounds = results.filter((c) => c.hostId !== currentUser.id);
+  const mySimulatorRows = hostedSimulators.rows.filter((row) => {
+    if (!trimmedQuery) return true;
+    const venue = simulatorVenues.find((item) => item.id === row.venue_id);
+    return [venue?.name, venue?.area, venue?.address, t("simulator.category")]
+      .some((label) => label?.toLowerCase().includes(trimmedQuery));
+  });
+  const hasHosted = myHosted.length > 0 || mySimulatorRows.length > 0;
+  const hostedEntries = [
+    ...myHosted.map((call) => ({ kind: "course" as const, time: roundSortTime(call), call })),
+    ...mySimulatorRows.map((row) => ({ kind: "simulator" as const, time: Date.parse(row.starts_at), row })),
+  ];
+  // Keep existing course ordering unless mixing the two round types.
+  if (mySimulatorRows.length > 0) hostedEntries.sort((a, b) => a.time - b.time);
+
 
   return (
     <div className="flex flex-col gap-5">
@@ -231,9 +259,26 @@ export function GolfCalls({ embedded = false }: GolfCallsProps) {
         </div>
       )}
 
-      {/* The unfiltered list is every upcoming round, not a distance-filtered
-          one, so it isn't labelled "near you". */}
-      {!isMatched && myHosted.length === 0 && (
+      {hasHosted && (
+        <section aria-label={t("find.yourHostedRounds")} className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-fairway-700 lg:col-span-2">{t("find.yourHostedRounds")}</h2>
+          {hostedEntries.map((entry) => entry.kind === "course" ? (
+            <GolfCallCard key={`course-${entry.call.id}`} call={entry.call} matchPreferences={isMatched ? effectivePrefs : undefined} />
+          ) : hostedApi && (
+            <HostedSimulatorRound key={`sim-${entry.row.id}`} api={hostedApi} row={entry.row} onCancelled={(id) => {
+              removeSimulator(id);
+              setCancelledApi(hostedApi);
+            }} />
+          ))}
+        </section>
+      )}
+      {hostedApi && cancelledApi === hostedApi && <p role="status" className="text-sm text-fairway-700">{t("simulator.cancelled")}</p>}
+      {hostedSimulators.loading && <p role="status" className="text-sm text-slate-500">{t("simulator.recoveryLoading")}</p>}
+      {hostedSimulators.failed && <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <p role="status">{t("simulator.loadError")}</p>
+        <Button size="sm" variant="outline" onClick={hostedSimulators.refresh}>{t("simulator.refresh")}</Button>
+      </div>}
+      {!isMatched && (!hasHosted || otherRounds.length > 0) && (
         <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">{t("find.upcomingRounds")}</h2>
       )}
 
@@ -243,7 +288,7 @@ export function GolfCalls({ embedded = false }: GolfCallsProps) {
         <GolfMeLoader className="py-12" />
       ) : view === "error" ? (
         <LoadErrorState onRetry={rounds.retry} />
-      ) : results.length === 0 ? (
+      ) : results.length === 0 && !hasHosted && !hostedSimulators.loading && !hostedSimulators.failed ? (
         isMatched ? (
           <EmptyState
             icon={<SlidersHorizontal size={20} />}
@@ -302,19 +347,7 @@ export function GolfCalls({ embedded = false }: GolfCallsProps) {
           />
         )
       ) : (
-        // lg+: two round cards per row; the headings span the row.
         <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
-          {myHosted.length > 0 && (
-            <h2 className="text-sm font-bold uppercase tracking-wide text-fairway-700 lg:col-span-2">{t("find.yourHostedRounds")}</h2>
-          )}
-          {myHosted.map((call) => (
-            <GolfCallCard key={call.id} call={call} matchPreferences={isMatched ? effectivePrefs : undefined} />
-          ))}
-          {myHosted.length > 0 && otherRounds.length > 0 && (
-            <h2 className="mt-3 text-sm font-bold uppercase tracking-wide text-slate-400 lg:col-span-2 lg:mt-4">
-              {t("find.upcomingRounds")}
-            </h2>
-          )}
           {otherRounds.map((call) => (
             <GolfCallCard key={call.id} call={call} matchPreferences={isMatched ? effectivePrefs : undefined} />
           ))}

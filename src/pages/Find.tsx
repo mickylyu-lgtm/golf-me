@@ -96,7 +96,7 @@ export function Find() {
       </div>
 
       {pathname === "/find" && recoveryApi && <SimulatorMembershipRecovery key={authUser?.id ?? "fixture"} api={recoveryApi} discoveryAvailable={showSimulators} />}
-      {tab === "simulators" ? <SimulatorPilot key={JSON.stringify([authUser?.id, area.label])} locationLabel={area.label} onHost={() => navigate("/golf-calls/new?" + new URLSearchParams({session: "simulator", ...locationParams(area)}).toString())} /> : tab === "rounds" ? <GolfCalls embedded /> : tab === "golfers" ? <Discover /> : <NearbyCourses embedded />}
+      {tab === "simulators" ? <SimulatorPilot discoveryOnly key={JSON.stringify([authUser?.id, area.label])} locationLabel={area.label} onHost={() => navigate("/golf-calls/new?" + new URLSearchParams({session: "simulator", ...locationParams(area)}).toString())} /> : tab === "rounds" ? <GolfCalls embedded showHostedSimulators={showSimulators} /> : tab === "golfers" ? <Discover /> : <NearbyCourses embedded />}
     </div>
   );
 }
