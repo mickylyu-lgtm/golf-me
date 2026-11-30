@@ -20,13 +20,13 @@ const server = await createServer({
         for await (const chunk of req) body += chunk;
         const { name, args, role } = JSON.parse(body);
         let result = { data: null, error: null };
-        if (name === "create_simulator_session" && role === "host") {
+        if (name === "create_simulator_session_with_price" && role === "host") {
           liveFixture.round = {
             id: "11223344-1111-4111-8111-111122223339", venue_id: args.venue_id,
-            starts_at: args.starts_at, capacity: args.capacity, duration_minutes: args.duration_minutes,
+            starts_at: args.starts_at, capacity: args.capacity, duration_minutes: args.duration_minutes, bay_total_minor:args.bay_total_minor,
           };
           result.data = liveFixture.round.id;
-        } else if (name === "list_simulator_sessions") {
+        } else if (name === "list_simulator_sessions" || name === "list_simulator_sessions_with_price") {
           result.data = liveFixture.round && args.city === "nyc" ? [{
             ...liveFixture.round, occupied: liveFixture.joined ? 2 : 1,
             is_host: role === "host", joined: role === "host" || liveFixture.joined,
@@ -60,7 +60,7 @@ const fixtureApi = createSimulatorSessions(async (name, args) => {
     window.__simulatorCancelled = args.session_id;
     return { data: null, error: null };
   }
-  if (name !== "list_simulator_sessions") throw new Error("Unexpected fixture RPC " + name);
+  if (!["list_simulator_sessions", "list_simulator_sessions_with_price"].includes(name)) throw new Error("Unexpected fixture RPC " + name);
   if(!args.city) return {data:[],error:null};
   const host = hk && hostFixture;
   const id = hk ? "11223344-1111-4111-8111-111122223333" : "11223344-1111-4111-8111-111122223334";
@@ -70,7 +70,7 @@ const fixtureApi = createSimulatorSessions(async (name, args) => {
     starts_at: new Date(Date.now() + 3 * 86400000).toISOString(), duration_minutes: 90,
     capacity: 4, occupied: 2, joined: host, is_host: host, own_recovery_label: host ? "gold-2" : null
   }], error: null };
-});
+},true);
 export function useSimulatorApi(scope`).replace(
  'if (import.meta.env.DEV && injected) return injected;',
  'return scope === "discovery" ? fixtureApi : null;'
@@ -193,6 +193,7 @@ try {
   await host.locator('[name="date"]').fill(starts);
   await host.locator('[name="time"]').fill("11:00");
   await host.locator('[name="capacity"]').selectOption("2");
+  await host.locator('[name="bayTotal"]').fill("100.50");
   await host.locator('input[type="checkbox"]').check();
   await host.getByRole("button",{name:"Post simulator session",exact:true}).click();
   await host.getByRole("link",{name:"Rounds you're hosting",exact:true}).click();
@@ -207,6 +208,9 @@ try {
   assert.equal(await round(guest).count(),0,"other cities should not show the NYC guest round");
   await guest.goto(base + "/find?tab=rounds&loc=New+York&simFixtureRole=guest");
   await round(guest).getByRole("heading",{name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
+  assert.equal(liveFixture.round.bay_total_minor,10050);
+  await round(guest).getByText(/About USD\s*50\.25 each if all 2 spots fill/).waitFor();
+  await round(guest).getByText(/USD\s*100\.50 total/).waitFor();
   assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
   await round(guest).getByRole("button",{name:"View round",exact:true}).click();
   await round(guest).getByRole("button",{name:"Join session",exact:true}).click();

@@ -1,3 +1,4 @@
+import { SimulatorBayPrice } from "./SimulatorBayPrice";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { simulatorVenues } from "../../data/simulatorVenues";
@@ -97,6 +98,7 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             <p className="font-bold text-fairway-800">{t("simulator.occupancy",{occupied,capacity:row.capacity})}</p>
             <p className="font-semibold text-slate-700">{t("simulator.minutes",{count:row.duration_minutes})}</p>
           </div>
+          <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
           {row.is_host && <p className="text-xs text-slate-500">{t("golfCallCard.hostedByYou")}</p>}
           <button type="button" className={roundPreviewActionClass} aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded((open) => !open)}>
             <ViewRoundText />

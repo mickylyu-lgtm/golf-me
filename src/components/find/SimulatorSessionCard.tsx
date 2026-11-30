@@ -1,3 +1,4 @@
+import { SimulatorBayPrice } from "./SimulatorBayPrice";
 import type { ReactNode } from "react";
 import { simulatorVenues } from "../../data/simulatorVenues";
 import { useLocale } from "../../i18n/LocaleContext";
@@ -21,6 +22,7 @@ export function SimulatorSessionCard({ row, api, actions }: {
         <h3 className="mt-2 font-bold">{venue ? `${venue.name} · ${venue.area}` : t("simulator.session")}</h3>
         <p>{date.format(new Date(row.starts_at))} · {t("simulator.minutes", { count: row.duration_minutes })}</p>
         <p>{t("simulator.occupancy", { occupied: row.occupied, capacity: row.capacity })}</p>
+          <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
         {actions}
         {(row.joined || row.is_host) && <SimulatorSessionRecovery row={row} api={api} />}
       </div>

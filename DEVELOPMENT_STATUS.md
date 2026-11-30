@@ -1,3 +1,9 @@
+## November 30: optional simulator bay price (tested locally; not deployed)
+
+The host can enter an optional estimate of the total bay cost in the venue's currency. The round card shows that total and the approximate per-golfer split if the group fills, including the host. GolfMe does not take payment or verify prices. Existing unpriced rounds are unchanged.
+
+Release order after approval: apply the additive simulator pricing migration, then deploy the web UI and check a signed-in host and guest with test data. The old RPCs remain available for rollback. Local PostgreSQL verified old/new compatibility, access and blocks, exact retries, nullable/zero prices and join behavior. Mobile browser test covered a host entering USD 100.50 and a guest seeing USD 50.25 each for two.
+
 ## November 30: simulator rounds visible to guests
 
 Play → Rounds previously discarded every simulator session whose viewer was not the host. It now uses the existing authorized simulator feed for the viewer's selected playing area, showing eligible guests the same Simulator cards alongside course rounds. Hosts still see their own rounds across supported cities. Guests can view, join and leave; the existing booking disclaimer, eligibility, capacity, idempotent retry, cancellation and recovery still apply. No migrations, production data writes, or native changes.
