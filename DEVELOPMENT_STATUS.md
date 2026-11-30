@@ -1,6 +1,6 @@
 ## November 30: simulator venue expansion (release candidate)
 
-NYC 10 venues, Hong Kong 8, UK 6 across London, Manchester and Edinburgh. See docs/qa/simulator-venue-expansion-nov30.md for operator sources and release gates. The catalog migration must precede the frontend. No production migration applied.
+NYC 10 venues, Hong Kong 8, UK 6 across London, Manchester and Edinburgh. See docs/qa/simulator-venue-expansion-nov30.md for operator sources and release gates. The catalog migration must precede the frontend. The catalog migration is applied and verified in production as 20261130041107; frontend publishing follows.
 
 ## November 30: unified Hosted Rounds (local candidate)
 

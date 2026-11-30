@@ -18,7 +18,7 @@ test('client venue catalog stays in sync with the database seeds',()=>{
  for (const migration of [
   '20261128203201_simulator_venue_reference.sql',
   '20261128212936_expand_nyc_simulator_venues.sql',
-  '20261130035900_expand_simulator_venues_hk_uk_nyc.sql',
+  '20261130041107_expand_simulator_venues_hk_uk_nyc.sql',
  ]) {
   const sql = readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8');
   for(const [,id,city,name,address,timezone,capacity] of sql.matchAll(/\('([^']+)','([^']+)','([^']+)','([^']+)','([^']+)',([2-6])\)/g)){
