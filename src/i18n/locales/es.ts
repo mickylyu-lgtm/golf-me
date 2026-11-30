@@ -79,7 +79,7 @@ export const es: Record<TranslationKey, string> = {
   "simulator.priceInput": "Precio total estimado del simulador ({currency}, opcional)",
   "simulator.priceHelp": "Escribe el total de la sesión, no el precio por hora ni por persona. El pago se hace en el establecimiento.",
   "simulator.priceInvalid": "Introduce un importe entre 0 y 10 000 con hasta dos decimales.",
-  "simulator.priceEach": "Unos {price} por persona si se llenan las {count} plazas",
+  "simulator.priceEach": "~{price} por persona si se llenan las {count} plazas",
   "simulator.priceTotal": "{price} en total · estimación del anfitrión",
   "simulator.size": "Total de jugadores (incluyéndote)",
   "simulator.golfers": "{count} golfistas",

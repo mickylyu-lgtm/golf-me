@@ -79,7 +79,7 @@ export const ja: Record<TranslationKey, string> = {
   "simulator.priceInput": "シミュレーター利用料の目安（総額・{currency}・任意）",
   "simulator.priceHelp": "時間単価や1人分ではなく、セッション全体の料金を入力してください。支払いは施設に直接行います。",
   "simulator.priceInvalid": "0〜10,000の金額を小数点以下2桁までで入力してください。",
-  "simulator.priceEach": "{count}人そろった場合、1人あたり約{price}",
+  "simulator.priceEach": "{count}人そろった場合、1人あたり~{price}",
   "simulator.priceTotal": "合計{price}・ホストによる目安",
   "simulator.size": "合計人数（あなたを含む）",
   "simulator.golfers": "ゴルファー{count}人",

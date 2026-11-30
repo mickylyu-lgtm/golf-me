@@ -79,7 +79,7 @@ export const ko: Record<TranslationKey, string> = {
   "simulator.priceInput": "예상 시뮬레이터 이용료 총액 ({currency}, 선택 사항)",
   "simulator.priceHelp": "시간당 또는 1인당 금액이 아닌 전체 세션 요금을 입력하세요. 결제는 시설에 직접 합니다.",
   "simulator.priceInvalid": "0~10,000 사이의 금액을 소수점 둘째 자리까지 입력하세요.",
-  "simulator.priceEach": "{count}명이 모두 모이면 1인당 약 {price}",
+  "simulator.priceEach": "{count}명이 모두 모이면 1인당 ~{price}",
   "simulator.priceTotal": "총 {price} · 호스트 예상 금액",
   "simulator.size": "총 인원 (본인 포함)",
   "simulator.golfers": "골퍼 {count}명",

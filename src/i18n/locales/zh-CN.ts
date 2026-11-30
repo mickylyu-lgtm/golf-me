@@ -79,7 +79,7 @@ export const zhCN: Record<TranslationKey, string> = {
   "simulator.priceInput": "模拟器球位预计总价（{currency}，选填）",
   "simulator.priceHelp": "填写整场的总价，而不是每小时或每人的价格。费用直接支付给场馆。",
   "simulator.priceInvalid": "请输入 0 至 10,000 之间的金额，最多保留两位小数。",
-  "simulator.priceEach": "{count} 人满员时，每人约 {price}",
+  "simulator.priceEach": "{count} 人满员时，每人~{price}",
   "simulator.priceTotal": "总计 {price} · 发起人估算",
   "simulator.size": "总人数（包括你）",
   "simulator.golfers": "{count} 位球友",

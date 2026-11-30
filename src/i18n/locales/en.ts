@@ -80,7 +80,7 @@ export const en = {
   "simulator.priceInput": "Estimated total bay price ({currency}, optional)",
   "simulator.priceHelp": "Enter the total for the whole session, not an hourly or per-person rate. Golfers pay the venue.",
   "simulator.priceInvalid": "Enter a price from 0 to 10,000 with up to two decimal places.",
-  "simulator.priceEach": "About {price} each if all {count} spots fill",
+  "simulator.priceEach": "~{price} each if all {count} spots fill",
   "simulator.priceTotal": "{price} total · host estimate",
   "simulator.size": "Total golfers (including you)",
   "simulator.golfers": "{count} golfers",
