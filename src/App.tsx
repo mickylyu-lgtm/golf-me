@@ -44,6 +44,7 @@ import { Caddie } from "./pages/Caddie";
 import { CaddieLocaleScope } from "./components/caddie/CaddieLocaleScope";
 import { GolfCalls } from "./pages/GolfCalls";
 import { GolfCallDetail } from "./pages/GolfCallDetail";
+import { SimulatorRoundDetail } from "./pages/SimulatorRoundDetail";
 import { Profile } from "./pages/Profile";
 import { GolferProfilePage } from "./pages/GolferProfilePage";
 import { Inbox } from "./pages/Inbox";
@@ -446,6 +447,7 @@ export default function App() {
                   <Route path="/auto-match" element={<AutoMatch />} />
                   <Route path="/golf-calls" element={<GolfCalls />} />
                   <Route path="/golf-calls/new" element={<CreateGolfCall />} />
+                  <Route path="/golf-calls/simulator/:city/:id" element={<SimulatorRoundDetail />} />
                   <Route path="/golf-calls/:id" element={<GolfCallDetail />} />
                   {/* My Golf and My Posts are tabs on Me now; old links land on them. */}
                   <Route path="/my-rounds" element={<Navigate to={profileTabPath("rounds")} replace />} />

@@ -38,7 +38,7 @@ export const ko: Record<TranslationKey, string> = {
   "simulator.labelColor.gold": "금색",
   "simulator.labelColor.purple": "보라",
   "simulator.labelFormat": "{color} {number}",
-  "simulator.hostRetryChanged": "이 라벨에 세부 정보가 다른 대기 중인 요청이 있습니다. 다시 게시하기 전에 시뮬레이터 세션 관리에서 확인하세요.",
+  "simulator.hostRetryChanged": "이 라벨에 세부 정보가 다른 대기 중인 요청이 있습니다. 다시 게시하기 전에 시뮬레이터 세션 관리(설정)에서 확인하세요.",
   "simulator.hostRetryStale": "해당 세션은 더 이상 활성 상태가 아닙니다. 새 세션을 게시하려는 경우에만 다시 제출하세요.",
   "simulator.manageThisSession": "이 세션 관리",
   "simulator.recoveryTitle": "시뮬레이터 세션 관리",

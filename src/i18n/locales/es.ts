@@ -38,7 +38,7 @@ export const es: Record<TranslationKey, string> = {
   "simulator.labelColor.gold": "Dorado",
   "simulator.labelColor.purple": "Morado",
   "simulator.labelFormat": "{color} {number}",
-  "simulator.hostRetryChanged": "Esta etiqueta tiene una solicitud pendiente con otros datos. Revisa Gestionar sesiones de simulador antes de volver a publicar.",
+  "simulator.hostRetryChanged": "Esta etiqueta tiene una solicitud pendiente con otros datos. Revisa Gestionar sesiones de simulador en Configuración antes de volver a publicar.",
   "simulator.hostRetryStale": "Esa sesión ya no está activa. Envía el formulario de nuevo solo si quieres publicar una sesión nueva.",
   "simulator.manageThisSession": "Gestionar esta sesión",
   "simulator.recoveryTitle": "Gestionar sesiones de simulador",

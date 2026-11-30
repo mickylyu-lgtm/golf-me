@@ -1,3 +1,5 @@
+import { SimulatorMembershipRecovery } from "../components/find/SimulatorMembershipRecovery";
+import { useSimulatorApi, useSimulatorDiscoveryVisible } from "../lib/simulatorApiContext";
 import { useEffect, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useNavigate } from "react-router-dom";
@@ -137,6 +139,8 @@ function PushStatusLine({ userId, pushEnabled }: { userId: string; pushEnabled: 
 }
 
 export function Settings() {
+  const recoveryApi = useSimulatorApi("recovery");
+  const simulatorDiscovery = useSimulatorDiscoveryVisible();
   const { replay: startTutorial, canReplay } = useTutorial();
   const { currentUser, golfers, blockedContacts, unblockUser, logOut, resetDemoData } = useData();
   const { isDemo, authUser, profileRow, pushEnabled: realPushEnabled, notifyNewRounds: realNotifyNewRounds, notifyCirclePosts: realNotifyCirclePosts, saveProfile } = useAuth();
@@ -483,6 +487,8 @@ export function Settings() {
           <ChevronRight size={16} className="shrink-0 text-slate-300" />
         </button>
       </section>
+
+      {recoveryApi && <SimulatorMembershipRecovery key={authUser?.id ?? "fixture"} api={recoveryApi} discoveryAvailable={simulatorDiscovery} />}
 
       <Button variant="outline" icon={<LogOut size={15} />} onClick={() => setLogoutConfirmOpen(true)}>
         {t("settings.logOut")}

@@ -111,16 +111,16 @@ try {
   const exampleRequests = [];
   page.on("request", (request) => { if (request.url().includes("indoor-golf-example")) exampleRequests.push(request.url()); });
   const viewportIsNotOverflowing = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-  for (const [loc, heading, query, action, file] of [
-    ["New York, NY","Five Iron Golf · Long Island City","","Join session","GolfMe Simulator Round - New York.png"],
-    ["Hong Kong","GOLFZON · Admiralty","&fixtureHost=1","Cancel session","GolfMe Hosted Simulator Round - Hong Kong.png"],
+  for (const [loc, heading, query, file] of [
+    ["New York, NY","Five Iron Golf · Long Island City","","GolfMe Simulator Round - New York.png"],
+    ["Hong Kong","GOLFZON · Admiralty","&fixtureHost=1","GolfMe Hosted Simulator Round - Hong Kong.png"],
   ]) {
     await page.goto(base + "/find?tab=" + (query ? "rounds" : "simulators") + "&loc=" + encodeURIComponent(loc) + query);
     const noticeClose=page.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
     if (await noticeClose.isVisible()) await noticeClose.click();
     const card=page.locator("article[data-session-id]");
     await card.getByRole("heading",{name:heading,exact:true}).waitFor();
-    await card.getByRole("button",{name:query ? "View round" : action,exact:true}).waitFor();
+    await card.getByRole("link",{name:"View round",exact:true}).waitFor();
     assert.equal(await card.locator("img").count(),0);
     assert.equal(await card.getByText(/Example photo|SwingZone/).count(),0);
     assert.equal(await viewportIsNotOverflowing(),true);
@@ -152,9 +152,14 @@ try {
     await page.screenshot({path:process.env.HOSTED_SCREENSHOT});
     await page.setViewportSize({width:390,height:940});
   }
-  await simulator.getByRole("button",{name:"View round",exact:true}).click();
-  await simulator.getByText("Manage this session", {exact:true}).click();
-  await simulator.getByText("Your private label: Gold 2.",{exact:true}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Manage simulator sessions",exact:true}).count(),0);
+  assert.equal(await simulator.getByText("Manage this session", {exact:true}).count(),0);
+  await simulator.getByRole("link",{name:"View round",exact:true}).click();
+  await page.waitForURL("**/golf-calls/simulator/hk/*");
+  await page.getByRole("heading",{level:1,name:"GOLFZON · Admiralty",exact:true}).waitFor();
+  await page.getByText("GolfMe group (2/4)",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"Back",exact:true}).click();
+  await simulator.waitFor();
   const search = page.locator('input[type="search"]');
   await search.fill("Admiralty");
   await course.waitFor({state:"detached"});
@@ -170,13 +175,14 @@ try {
   assert.equal(await page.getByText("GOLFZON · Admiralty", {exact:true}).count(),0);
   await page.getByRole("link", {name:"Rounds you're hosting", exact:true}).click();
   await simulator.waitFor();
-  await simulator.getByRole("button",{name:"View round",exact:true}).click();
-  await simulator.getByRole("button",{name:"Cancel session",exact:true}).click();
+  await simulator.getByRole("link",{name:"View round",exact:true}).click();
+  const detail = page.locator("article[data-session-id]");
+  await detail.getByRole("button",{name:"Cancel session",exact:true}).click();
   const dialog = page.getByRole("dialog", {name:"Review cancellation"});
   await dialog.getByRole("button",{name:"Cancel",exact:true}).click();
-  await simulator.waitFor();
+  await detail.waitFor();
   assert.equal(await page.evaluate(() => window.__simulatorCancelled),undefined);
-  await simulator.getByRole("button",{name:"Cancel session",exact:true}).click();
+  await detail.getByRole("button",{name:"Cancel session",exact:true}).click();
   await dialog.getByRole("button",{name:"Cancel session",exact:true}).click();
   await simulator.waitFor({state:"detached"});
   await course.waitFor();
@@ -209,15 +215,22 @@ try {
   await guest.goto(base + "/find?tab=rounds&loc=New+York&simFixtureRole=guest");
   await round(guest).getByRole("heading",{name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
   assert.equal(liveFixture.round.bay_total_minor,10050);
-  await round(guest).getByText(/About USD\s*50\.25 each if all 2 spots fill/).waitFor();
+  await round(guest).getByText(/~USD\s*50\.25 each if all 2 spots fill/).waitFor();
   await round(guest).getByText(/USD\s*100\.50 total/).waitFor();
   assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
-  await round(guest).getByRole("button",{name:"View round",exact:true}).click();
+  await round(guest).getByRole("link",{name:"View round",exact:true}).click();
+  await guest.waitForURL("**/golf-calls/simulator/nyc/*");
+  await guest.getByText("GolfMe group (1/2)",{exact:true}).waitFor();
+  await guest.getByText("Estimated price",{exact:true}).waitFor();
+  if (process.env.SIMULATOR_DETAIL_SCREENSHOT) {
+    await guest.evaluate(() => document.fonts.ready);
+    await guest.screenshot({path:process.env.SIMULATOR_DETAIL_SCREENSHOT,animations:"disabled"});
+  }
   await round(guest).getByRole("button",{name:"Join session",exact:true}).click();
   await round(guest).getByRole("button",{name:"Leave session",exact:true}).waitFor();
   assert.equal(liveFixture.joined,true);
   await guest.reload();
-  await round(guest).getByRole("button",{name:"View round",exact:true}).click();
+  await guest.getByRole("heading",{level:1,name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
   await round(guest).getByRole("button",{name:"Leave session",exact:true}).click();
   await round(guest).getByRole("button",{name:"Join session",exact:true}).waitFor();
   assert.equal(liveFixture.joined,false);

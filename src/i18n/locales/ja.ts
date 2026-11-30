@@ -38,7 +38,7 @@ export const ja: Record<TranslationKey, string> = {
   "simulator.labelColor.gold": "金",
   "simulator.labelColor.purple": "紫",
   "simulator.labelFormat": "{color}{number}",
-  "simulator.hostRetryChanged": "このラベルには詳細が異なる保留中のリクエストがあります。再投稿する前に、シミュレーターセッションを管理からご確認ください。",
+  "simulator.hostRetryChanged": "このラベルには詳細が異なる保留中のリクエストがあります。再投稿する前に、シミュレーターセッションを管理からご確認ください（設定内）。",
   "simulator.hostRetryStale": "そのセッションは終了しています。新しいセッションを投稿する場合のみ、もう一度送信してください。",
   "simulator.manageThisSession": "このセッションを管理",
   "simulator.recoveryTitle": "シミュレーターセッションを管理",

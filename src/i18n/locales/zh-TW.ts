@@ -38,7 +38,7 @@ export const zhTW: Record<TranslationKey, string> = {
   "simulator.labelColor.gold": "金色",
   "simulator.labelColor.purple": "紫色",
   "simulator.labelFormat": "{color} {number}",
-  "simulator.hostRetryChanged": "此標籤有一筆詳情不同的待確認請求。再次發佈前，請先查看「管理模擬器活動」。",
+  "simulator.hostRetryChanged": "此標籤有一筆詳情不同的待確認請求。再次發佈前，請先查看設定中的「管理模擬器活動」。",
   "simulator.hostRetryStale": "該活動已不再有效。僅在你想發布新活動時重新提交。",
   "simulator.manageThisSession": "管理這場活動",
   "simulator.recoveryTitle": "管理模擬器活動",

@@ -1,25 +1,25 @@
 import { SimulatorBayPrice } from "./SimulatorBayPrice";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { MapPin } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { CalendarDays, ClipboardList, ExternalLink, MapPin, Users, Wallet } from "lucide-react";
 import { simulatorVenues } from "../../data/simulatorVenues";
 import { useLocale } from "../../i18n/LocaleContext";
 import type { SimulatorApi } from "../../lib/simulatorApiContext";
 import { joinSimulatorRound, type SimulatorRecoveryLabel, type SimulatorSession } from "../../lib/simulatorSessions";
+import { SimulatorRecoveryCode } from "./SimulatorRecoveryCode";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
-import { SimulatorSessionRecovery } from "./SimulatorSessionCard";
 import { RoundTypeLabel, ViewRoundText, roundPreviewActionClass, roundPreviewBodyClass, roundPreviewClass, roundPreviewDateClass, roundPreviewTitleClass } from "../golfcall/RoundPreviewStyle";
 
-export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged }: {
+export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged, detail = false }: {
   api: SimulatorApi;
   row: SimulatorSession;
   actorId?: string;
+  detail?: boolean;
   onChanged?: () => void;
   onCancelled: (id: string) => void;
 }) {
   const { t, locale } = useLocale();
-  const [expanded, setExpanded] = useState(false);
-  const detailsId = useId();
   const venue = simulatorVenues.find((item) => item.id === row.venue_id);
   const timeZone = venue?.timezone ?? "UTC";
   const starts = new Date(row.starts_at);
@@ -81,45 +81,74 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
       }
     }
   }
+  const title = venue ? `${venue.name} · ${venue.area}` : t("simulator.session");
+  const address = venue && <p className="flex items-start gap-1.5 text-sm leading-relaxed text-slate-500">
+    <MapPin size={15} className="mt-0.5 shrink-0" aria-hidden /><span className="break-words">{venue.address}</span>
+  </p>;
+  const card = "rounded-2xl border border-slate-100 bg-white p-4";
+  const caption = "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500";
   return (
     <>
-      <article className={roundPreviewClass + " w-full"} data-session-id={row.id}>
+      {detail ? <article data-session-id={row.id} className="space-y-6">
+        <header className="space-y-2">
+          <RoundTypeLabel simulator />
+          <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+          {address}
+        </header>
+        <div className={`grid gap-3 ${row.bay_total_minor != null && venue ? "grid-cols-2" : ""}`}>
+          <section className={card}>
+            <p className={caption}><CalendarDays size={14} aria-hidden />{t("golfCallDetail.when")}</p>
+            <p className="mt-2 font-bold text-slate-900">{day}</p>
+            <p className="text-sm text-slate-700">{time}</p>
+            <p className="mt-1 text-xs text-slate-500">{t("simulator.minutes",{count:row.duration_minutes})}</p>
+          </section>
+          {row.bay_total_minor != null && venue && <section className={card + " min-w-0 break-words"}>
+            <p className={caption}><Wallet size={14} className="shrink-0" aria-hidden />{t("golfCallDetail.estimatedPrice")}</p>
+            <div className="mt-2"><SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue.city} /></div>
+          </section>}
+        </div>
+        <section className={card + " space-y-2"}>
+          <p className={caption}><ClipboardList size={14} aria-hidden />{t("booking.label")}</p>
+          <p className="text-sm leading-relaxed text-slate-600">{t("simulator.disclaimer")}</p>
+          {venue && <a href={venue.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-fairway-800 underline">
+            {t("simulator.venue")}<ExternalLink size={13} aria-hidden />
+          </a>}
+        </section>
+        <section className="space-y-2">
+          <h2 className="flex items-center gap-2 font-bold text-slate-900"><Users size={16} aria-hidden />{t("golfCallDetail.foursome", {joined:occupied,total:row.capacity})}</h2>
+          {row.is_host && <p className="text-sm text-slate-500">{t("golfCallCard.hostedByYou")}</p>}
+        </section>
+        {failed && <p role="alert" className="text-sm text-red-700">{t("simulator.retry")}</p>}
+        {notice && <p className="text-sm text-fairway-700" role="status">{notice}</p>}
+        {row.is_host ? (
+          <Button className="w-full" variant="outline" onClick={() => { setFailed(false); setConfirming(true); }}>
+            {t("simulator.cancel")}
+          </Button>
+        ) : (
+          <Button className="w-full" variant={joined ? "outline" : "primary"} disabled={joining || (!joined && full)} onClick={() => void changeMembership()}>
+            {t(joined ? "simulator.leave" : full ? "simulator.full" : "simulator.join")}
+          </Button>
+        )}
+        {(row.is_host || (joined && row.joined)) && <SimulatorRecoveryCode api={api} sessionId={row.id} />}
+      </article> : <article className={roundPreviewClass + " w-full"} data-session-id={row.id}>
         <div className={roundPreviewBodyClass}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={roundPreviewDateClass}>{day} · {time}</span>
             <RoundTypeLabel simulator />
           </div>
-          <h3 className={roundPreviewTitleClass}>{venue ? `${venue.name} · ${venue.area}` : t("simulator.session")}</h3>
-          {venue && <p className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
-            <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden />
-            <span className="break-words">{venue.address}</span>
-          </p>}
+          <h3 className={roundPreviewTitleClass}>{title}</h3>
+          {address}
           <div className="mt-1 flex flex-wrap justify-between gap-2 border-t border-fairway-900/10 pt-2.5 text-xs">
             <p className="font-bold text-fairway-800">{t("simulator.occupancy",{occupied,capacity:row.capacity})}</p>
             <p className="font-semibold text-slate-700">{t("simulator.minutes",{count:row.duration_minutes})}</p>
           </div>
           <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
           {row.is_host && <p className="text-xs text-slate-500">{t("golfCallCard.hostedByYou")}</p>}
-          <button type="button" className={roundPreviewActionClass} aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded((open) => !open)}>
+          {venue && <Link className={roundPreviewActionClass} to={`/golf-calls/simulator/${venue.city}/${encodeURIComponent(row.id)}`}>
             <ViewRoundText />
-          </button>
-          <div id={detailsId} hidden={!expanded}>
-            <p className="my-2 text-xs leading-relaxed text-slate-500">{t("simulator.disclaimer")}</p>
-            {failed && <p role="alert" className="mb-2 text-sm text-red-700">{t("simulator.retry")}</p>}
-            {notice && <p className="mb-2 text-sm text-fairway-700" role="status">{notice}</p>}
-            {row.is_host ? (
-              <Button size="sm" variant="outline" onClick={() => { setFailed(false); setConfirming(true); }}>
-                {t("simulator.cancel")}
-              </Button>
-            ) : (
-              <Button size="sm" variant="outline" disabled={joining || (!joined && full)} onClick={() => void changeMembership()}>
-                {t(joined ? "simulator.leave" : full ? "simulator.full" : "simulator.join")}
-              </Button>
-            )}
-            {(row.is_host || (joined && row.joined)) && <SimulatorSessionRecovery api={api} row={row} />}
-          </div>
+          </Link>}
         </div>
-      </article>
+      </article>}
       {confirming && (
         <ConfirmDialog title={t("simulator.recoveryReviewCancel")} message={t("simulator.confirmCancel")}
           confirmLabel={t("simulator.cancel")} danger onCancel={() => setConfirming(false)}

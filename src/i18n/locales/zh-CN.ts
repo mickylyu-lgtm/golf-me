@@ -38,7 +38,7 @@ export const zhCN: Record<TranslationKey, string> = {
   "simulator.labelColor.gold": "金色",
   "simulator.labelColor.purple": "紫色",
   "simulator.labelFormat": "{color} {number}",
-  "simulator.hostRetryChanged": "此标签有一条详情不同的待确认请求。再次发布前，请先查看“管理模拟器活动”。",
+  "simulator.hostRetryChanged": "此标签有一条详情不同的待确认请求。再次发布前，请先查看设置中的“管理模拟器活动”。",
   "simulator.hostRetryStale": "该活动已不再有效。仅在你想发布新活动时重新提交。",
   "simulator.manageThisSession": "管理这场活动",
   "simulator.recoveryTitle": "管理模拟器活动",

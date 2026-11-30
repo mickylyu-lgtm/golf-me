@@ -39,7 +39,7 @@ export const en = {
   "simulator.labelColor.gold": "Gold",
   "simulator.labelColor.purple": "Purple",
   "simulator.labelFormat": "{color} {number}",
-  "simulator.hostRetryChanged": "This label has a pending request with different details. Check Manage simulator sessions before posting again.",
+  "simulator.hostRetryChanged": "This label has a pending request with different details. Check Manage simulator sessions in Settings before posting again.",
   "simulator.hostRetryStale": "That session is no longer active. Submit again only if you want to post a new session.",
   "simulator.manageThisSession": "Manage this session",
   "simulator.recoveryTitle": "Manage simulator sessions",

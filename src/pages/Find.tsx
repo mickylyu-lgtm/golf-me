@@ -1,6 +1,5 @@
-import { SimulatorMembershipRecovery } from "../components/find/SimulatorMembershipRecovery";
 import { useAuth } from "../context/AuthContext";
-import { useSimulatorApi, useSimulatorDiscoveryVisible } from "../lib/simulatorApiContext";
+import { useSimulatorDiscoveryVisible } from "../lib/simulatorApiContext";
 import { useData } from "../context/DataContext";
 import { effectiveLocation, locationParams } from "../lib/travelLocation";
 import { SimulatorPilot } from "../components/find/SimulatorPilot";
@@ -20,7 +19,6 @@ export function Find() {
   const { currentUser } = useData();
   const { authUser } = useAuth();
   const showSimulators = useSimulatorDiscoveryVisible();
-  const recoveryApi = useSimulatorApi("recovery");
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,7 +93,6 @@ export function Find() {
         {showSimulators && <button onClick={() => setTab("simulators")} aria-pressed={tab === "simulators"} className={`flex-1 rounded-full py-2 text-sm font-semibold ${tab === "simulators" ? "bg-brand-forest text-white" : "text-slate-500"}`}>{t("simulator.title")}</button>}
       </div>
 
-      {pathname === "/find" && recoveryApi && <SimulatorMembershipRecovery key={authUser?.id ?? "fixture"} api={recoveryApi} discoveryAvailable={showSimulators} />}
       {tab === "simulators" ? <SimulatorPilot discoveryOnly key={JSON.stringify([authUser?.id, area.label])} locationLabel={area.label} onHost={() => navigate("/golf-calls/new?" + new URLSearchParams({session: "simulator", ...locationParams(area)}).toString())} /> : tab === "rounds" ? <GolfCalls embedded showHostedSimulators={showSimulators} /> : tab === "golfers" ? <Discover /> : <NearbyCourses embedded />}
     </div>
   );
