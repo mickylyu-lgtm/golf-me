@@ -1,3 +1,7 @@
+## November 30: simulator venue expansion (release candidate)
+
+NYC 10 venues, Hong Kong 8, UK 6 across London, Manchester and Edinburgh. See docs/qa/simulator-venue-expansion-nov30.md for operator sources and release gates. The catalog migration must precede the frontend. No production migration applied.
+
 ## November 30: unified Hosted Rounds (local candidate)
 
 Play → Rounds shows upcoming simulator and course rounds you host in one section. Both use the photo-first Home card style, with simple Course / Simulator labels and a consistent View round action. Course previews and detail normalize explicit clock times for display (including the reported bare 11 as 11:00 AM in English); other ambiguous hour-only entries are not guessed. The Simulators tab remains for discovery and points hosts back to their rounds. Course details, simulator management/cancellation, and recovery remain available. Course Auto-Match, feature eligibility, and booking rules are unchanged.

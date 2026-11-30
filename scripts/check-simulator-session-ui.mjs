@@ -73,11 +73,27 @@ try {
       await leave.waitFor({state:"detached"});
       await cancel.waitFor();
       assert.equal(await page.locator("#root").getAttribute("data-recovered-label"),"blue-1");
+      for (const [area, city, count, venueId, zone] of [
+        ["Hong Kong", "hk", 8, "optimus-causeway-bay", "Asia/Hong_Kong"],
+        ["London, England, United Kingdom", "london", 4, "pitch-wharf", "Europe/London"],
+        ["Manchester, England, United Kingdom", "manchester", 1, "pitch-manchester", "Europe/London"],
+        ["Edinburgh, Scotland, United Kingdom", "edinburgh", 1, "podgolf-fort-kinnaird", "Europe/London"],
+      ]) {
+        await page.goto(origin+"/simulator-qa?area="+encodeURIComponent(area));
+        await page.getByRole("button",{name:/host a simulator session/i}).click();
+        const picker=page.locator("form select").first();
+        assert.equal(await picker.locator("option").count(),count);
+        await picker.selectOption(venueId);
+        assert.equal(await page.locator("#root").getAttribute("data-city"),city);
+        await page.getByText(new RegExp(zone)).waitFor();
+        const capacities=await page.locator('select[name="capacity"] option').evaluateAll(options=>options.map(option=>option.value));
+        assert.deepEqual(capacities, venueId==="optimus-causeway-bay"?["2","3"]:["2","3","4"]);
+      }
       await page.goto(origin+"/simulator-qa?flow");
       await page.getByRole("button",{name:/host a simulator session/i}).click();
       const venuePicker=page.locator("form select").first();
       const capacity=page.locator('select[name="capacity"]');
-      assert.equal(await venuePicker.locator("option").count(),8);
+      assert.equal(await venuePicker.locator("option").count(),10);
       await venuePicker.selectOption("five-iron-long-island-city");
       assert.deepEqual(await capacity.locator("option").evaluateAll(options=>options.map(option=>option.value)),["2","3","4","5","6"]);
       await capacity.selectOption("6");

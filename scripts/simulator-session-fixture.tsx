@@ -61,7 +61,10 @@ const api = createSimulatorSessions(async (name, args) => {
     hidden.delete(args.receipt);
     return {data: true, error: null};
   }
-  if (name === "list_simulator_sessions" && args.city === "nyc") return {data: [...records], error: null};
+  if (name === "list_simulator_sessions") {
+    root.dataset.city=String(args.city);
+    return {data: args.city === "nyc" ? [...records] : [], error: null};
+  }
   if (name === "cancel_simulator_session" && args.session_id === id && records.length) {
     root.dataset.cancelCalls = String(Number(root.dataset.cancelCalls ?? 0) + 1);
     if (query.has("fail") && root.dataset.cancelCalls === "1") return {data: null, error: {message: "simulator_unavailable"}};
@@ -71,5 +74,5 @@ const api = createSimulatorSessions(async (name, args) => {
   throw new Error("Unexpected fixture call: " + name);
 });
 createRoot(root).render(
-  <LocaleProvider>{query.has("recover") ? <SimulatorMembershipRecovery api={api} /> : <SimulatorSessions api={api} locationLabel={query.has("no-area") ? "   " : "New York, NY"} />}</LocaleProvider>,
+  <LocaleProvider>{query.has("recover") ? <SimulatorMembershipRecovery api={api} /> : <SimulatorSessions api={api} locationLabel={query.has("no-area") ? "   " : query.get("area") ?? "New York, NY"} />}</LocaleProvider>,
 );

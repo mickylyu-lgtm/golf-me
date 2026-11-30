@@ -21,7 +21,10 @@ import { CourseMap } from "/src/pages/CourseMap.tsx";
 import "/src/index.css";
 const city = new URLSearchParams(location.search).get("city");
 const area = city === "hk" ? {label:"Hong Kong",coords:{lat:22.30,lng:114.17}} :
-             city === "other" ? {label:"London",coords:{lat:51.51,lng:-0.11}} :
+             city === "london" ? {label:"London",coords:{lat:51.51,lng:-0.11}} :
+             city === "manchester" ? {label:"Manchester",coords:{lat:53.48,lng:-2.25}} :
+             city === "edinburgh" ? {label:"Edinburgh",coords:{lat:55.95,lng:-3.19}} :
+             city === "other" ? {label:"Cardiff",coords:{lat:51.48,lng:-3.18}} :
              {label:"New York, NY",coords:{lat:40.74,lng:-73.99}};
 createRoot(document.getElementById("root")).render(<LocaleProvider><MemoryRouter initialEntries={[{pathname:"/courses/map",state:{area}}]}><Routes><Route path="/courses/map" element={<CourseMap/>}/></Routes></MemoryRouter></LocaleProvider>);`;
     },
@@ -47,7 +50,7 @@ const useNearbyCourses = (area: {label?: string}) => ({
 await server.listen();
 try {
   const origin = "http://127.0.0.1:" + server.httpServer.address().port;
-  const browser = await chromium.launch({ args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}, locale:"en-US", reducedMotion:"reduce"});
     page.setDefaultTimeout(8000);
@@ -61,7 +64,7 @@ try {
       }
       return route.abort();
     });
-    for (const [city, count] of [["nyc",8],["hk",5],["other",0]]) {
+    for (const [city, count] of [["nyc",10],["hk",8],["london",4],["manchester",1],["edinburgh",1],["other",0]]) {
       await page.goto(origin + "/simulator-map-qa?city=" + city);
       await page.locator(".maplibregl-canvas").waitFor();
       const simulators = page.locator('[data-map-pin="simulator"]');
@@ -71,7 +74,7 @@ try {
       assert.equal(await courses.count(), city === "nyc" ? 1 : 0);
       if (city === "nyc") {
         assert.equal(await courses.locator(".text-fairway-600").count(), 1);
-        assert.equal(await simulators.locator(".text-violet-600").count(), 8);
+        assert.equal(await simulators.locator(".text-violet-600").count(), 10);
         await page.getByRole("button",{name:/Simulator: BKLYN SWING/}).press("Enter");
         await page.getByRole("heading",{name:/BKLYN SWING/}).waitFor();
         assert.match(await page.getByRole("link",{name:"Directions"}).getAttribute("href"), /7613%2013th%20Ave/);
@@ -86,6 +89,6 @@ try {
       }
     }
     assert.deepEqual(errors, []);
-    console.log("Mobile map passed: 8 NYC, 5 HK, no outside-area pins, distinct green/purple markers, and venue details/directions.");
+    console.log("Mobile map passed: 10 NYC, 8 Hong Kong, 6 UK across three metros, no outside-area pins, distinct green/purple markers, and venue details/directions.");
   } finally { await browser.close(); }
 } finally { await server.close(); }

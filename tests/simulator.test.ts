@@ -1,9 +1,34 @@
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {simulatorCityForLocation,simulatorVenuesForCity,simulatorVenuesForMap,simulatorCapacities} from '../src/data/simulatorVenues.ts';
+import {simulatorCityForLocation,simulatorVenues,simulatorVenuesForCity,simulatorVenuesForMap,simulatorCapacities} from '../src/data/simulatorVenues.ts';
 import {createSimulatorSessions,simulatorStartInstant} from '../src/lib/simulatorSessions.ts';
-test('HK branches distinct; no cross-city or fallback',()=>{const hk=simulatorVenuesForCity('hk');assert.equal(hk.length,5);assert.equal(new Set(hk.map(v=>v.id)).size,5);assert.equal(simulatorVenuesForCity('nyc').length,8);assert.equal(simulatorCityForLocation('Hong Kong'),'hk');assert.equal(simulatorCityForLocation('London'),undefined);assert.deepEqual(simulatorVenuesForCity(undefined),[])});
-test('venue time conversion and DST rejection',()=>{assert.equal(simulatorStartInstant('2026-12-01','18:00','Asia/Hong_Kong'),'2026-12-01T10:00:00.000Z');assert.equal(simulatorStartInstant('2026-12-01','18:00','America/New_York'),'2026-12-01T23:00:00.000Z');assert.throws(()=>simulatorStartInstant('2027-03-14','02:30','America/New_York'),/nonexistent/);assert.throws(()=>simulatorStartInstant('2027-11-07','01:30','America/New_York'),/ambiguous/);});
+test('verified catalog serves only matching metros',()=>{
+ const entries = [['Hong Kong','hk',8],['New York, NY','nyc',10],['London, England, United Kingdom','london',4],['Manchester, Greater Manchester, United Kingdom','manchester',1],['Edinburgh, Scotland, United Kingdom','edinburgh',1]] as const;
+ for(const [label, city, count] of entries) {
+  assert.equal(simulatorCityForLocation(label),city,label);
+  assert.equal(simulatorVenuesForCity(city).length,count,city);
+ }
+ assert.equal(new Set(simulatorVenues.map(venue=>venue.id)).size,24);
+ for(const label of ['United Kingdom','Wales','London, Ontario, Canada','Manchester, New Hampshire, United States','Edinburgh, Indiana, United States']) assert.equal(simulatorCityForLocation(label),undefined,label);
+ assert.deepEqual(simulatorVenuesForCity(undefined),[]);
+});
+test('client venue catalog stays in sync with the database seeds',()=>{
+ const expected: Record<string, unknown> = {};
+ for (const migration of [
+  '20261128203201_simulator_venue_reference.sql',
+  '20261128212936_expand_nyc_simulator_venues.sql',
+  '20261130035900_expand_simulator_venues_hk_uk_nyc.sql',
+ ]) {
+  const sql = readFileSync(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8');
+  for(const [,id,city,name,address,timezone,capacity] of sql.matchAll(/\('([^']+)','([^']+)','([^']+)','([^']+)','([^']+)',([2-6])\)/g)){
+   assert.ok(!(id in expected),'Duplicate seed: '+id);
+   expected[id] = {city,name,address,timezone,capacity:Number(capacity)};
+  }
+ }
+ assert.deepEqual(Object.fromEntries(simulatorVenues.map(v=>[v.id,{city:v.city,name:v.name+' · '+v.area,address:v.address,timezone:v.timezone,capacity:simulatorCapacities(v).at(-1)}])), expected);
+});
+test('venue time conversion and DST rejection',()=>{assert.equal(simulatorStartInstant('2026-12-01','18:00','Asia/Hong_Kong'),'2026-12-01T10:00:00.000Z');assert.equal(simulatorStartInstant('2026-12-01','18:00','America/New_York'),'2026-12-01T23:00:00.000Z');assert.equal(simulatorStartInstant('2027-07-01','18:00','Europe/London'),'2027-07-01T17:00:00.000Z');assert.throws(()=>simulatorStartInstant('2027-03-28','01:30','Europe/London'),/nonexistent/);assert.throws(()=>simulatorStartInstant('2027-10-31','01:30','Europe/London'),/ambiguous/);assert.throws(()=>simulatorStartInstant('2027-03-14','02:30','America/New_York'),/nonexistent/);assert.throws(()=>simulatorStartInstant('2027-11-07','01:30','America/New_York'),/ambiguous/);});
 test('RPC transport preserves city, retry key and propagates errors',async()=>{const calls:unknown[]=[];const api=createSimulatorSessions(async(name,args)=>{calls.push([name,args]);return {data:[],error:null}});await api.list('hk');assert.deepEqual(calls[0],['list_simulator_sessions',{city:'hk'}]);const draft={requestId:'retry',venueId:'golfzon-tste',startsAt:'2026-12-01T10:00:00Z',durationMinutes:60 as const,capacity:2 as const,recoveryLabel:'blue-1' as const};await api.create(draft);await api.create(draft);assert.deepEqual(calls[1],calls[2]);const failed=createSimulatorSessions(async()=>({data:null,error:{message:'session_full'}}));await assert.rejects(()=>failed.join('s','green-2'),/session_full/);});
 
 import {isFindTab,resolveFindTab,findTabPath} from '../src/lib/findTab.ts';
@@ -25,11 +50,11 @@ test('locationless Simulator copy asks users to set an area without interpolatin
  }
 });
 test('the NYC and HK catalogs preserve precise capacity and city limits',()=>{
- const expected = {flatiron:6,herald:4,'five-iron-grand-central':6,'five-iron-upper-east-side':6,'five-iron-long-island-city':6,'golfzon-social-brooklyn':6,'x-golf-brooklyn':6,'bklyn-swing':2};
+ const expected = {flatiron:6,herald:4,'five-iron-grand-central':6,'five-iron-upper-east-side':6,'five-iron-long-island-city':6,'golfzon-social-brooklyn':6,'x-golf-brooklyn':6,'bklyn-swing':2,'five-iron-fidi':6,'chelsea-piers':4};
  const nyc=simulatorVenuesForCity('nyc');
  assert.deepEqual(Object.fromEntries(nyc.map(v=>[v.id,simulatorCapacities(v).at(-1)])),expected);
  assert.ok(nyc.every(v=>v.timezone==='America/New_York' && v.url.startsWith('https://')));
- for(const venue of simulatorVenuesForCity('hk'))assert.deepEqual(simulatorCapacities(venue),[2,3,4]);
+ for(const venue of simulatorVenuesForCity('hk'))assert.deepEqual(simulatorCapacities(venue),venue.id==='optimus-causeway-bay'?[2,3]:[2,3,4]);
 });
 test('cancel copy distinguishes GolfMe from venue reservations',()=>{assert.match(en['simulator.size'],/including you/);assert.match(en['simulator.confirmCancel'],/does not cancel a separately booked/);assert.match(en['simulator.cancelled'],/bay booking is unchanged/);});
 
@@ -189,12 +214,13 @@ test('automatic labels only try another option after an exact collision',async()
 test('verified simulator map pins stay nearby and work without session or profile data',()=>{
  const nyc={label:'New York, NY',coords:{lat:40.74,lng:-73.99}};
  const hk={label:'Hong Kong',coords:{lat:22.3,lng:114.17}};
- assert.equal(simulatorVenuesForMap(nyc,25).length,8);
- assert.equal(simulatorVenuesForMap(hk,25).length,5);
- assert.ok(simulatorVenuesForMap(nyc,1).length < 8);
+ assert.equal(simulatorVenuesForMap(nyc,25).length,10);
+ assert.equal(simulatorVenuesForMap(hk,25).length,8);
+ assert.ok(simulatorVenuesForMap(nyc,1).length < 10);
  assert.ok(simulatorVenuesForMap({label:'Jersey City',coords:{lat:40.7178,lng:-74.0431}},15).length>0);
- assert.deepEqual(simulatorVenuesForMap({label:'London',coords:{lat:51.51,lng:-0.11}},100),[]);
+ assert.equal(simulatorVenuesForMap({label:'London',coords:{lat:51.51,lng:-0.11}},25).length,4);
+ assert.deepEqual(simulatorVenuesForMap({label:'Cardiff',coords:{lat:51.48,lng:-3.18}},25),[]);
  assert.deepEqual(simulatorVenuesForMap(undefined,25),[]);
- assert.equal(simulatorVenuesForMap({label:'Hong Kong'},25).length,5);
- assert.equal(new Set([...simulatorVenuesForMap(nyc,25),...simulatorVenuesForMap(hk,25)].map(v=>JSON.stringify(v.coordinates))).size,13);
+ assert.equal(simulatorVenuesForMap({label:'Hong Kong'},25).length,8);
+ assert.equal(new Set([...simulatorVenuesForMap(nyc,25),...simulatorVenuesForMap(hk,25)].map(v=>JSON.stringify(v.coordinates))).size,18);
 });
