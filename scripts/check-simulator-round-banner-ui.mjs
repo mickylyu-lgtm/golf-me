@@ -68,7 +68,8 @@ try {
     localStorage.setItem("golfme:data:v8",JSON.stringify(data));
     localStorage.setItem("golfme:locale","en");
   });
-  const banner = page.getByTestId("simulator-round-banner");
+  const exampleRequests = [];
+  page.on("request", (request) => { if (request.url().includes("indoor-golf-example")) exampleRequests.push(request.url()); });
   const viewportIsNotOverflowing = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   for (const [loc, heading, query, action, file] of [
     ["New York, NY","Five Iron Golf · Long Island City","","Join session","GolfMe Simulator Round - New York.png"],
@@ -80,10 +81,8 @@ try {
     const card=page.locator("article[data-session-id]");
     await card.getByRole("heading",{name:heading,exact:true}).waitFor();
     await card.getByRole("button",{name:query ? "View round" : action,exact:true}).waitFor();
-    assert.equal(await banner.getByText("Example photo",{exact:true}).count(),1);
-    await banner.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => document.querySelector('[data-testid="simulator-round-banner"] img')?.naturalWidth === 1080);
-    assert.equal(await banner.locator("img").getAttribute("alt"),"");
+    assert.equal(await card.locator("img").count(),0);
+    assert.equal(await card.getByText(/Example photo|SwingZone/).count(),0);
     assert.equal(await viewportIsNotOverflowing(),true);
     if (process.env.SIMULATOR_SCREENSHOTS) {
       await card.evaluate(el => el.scrollIntoView({block:"end",behavior:"instant"}));
@@ -101,6 +100,8 @@ try {
   assert.equal(await page.getByText("Five Iron Golf · Long Island City", {exact:true}).count(),0);
   await hosted.getByText("Tomorrow · 11:00 AM",{exact:true}).waitFor();
   await hosted.getByText("Course",{exact:true}).waitFor();
+  await hosted.locator('img[src="/courses/skyway-round-photo.webp"]').waitFor();
+  await hosted.getByRole("link",{name:"CC BY-SA 4.0",exact:true}).waitFor();
   await hosted.getByText("Simulator",{exact:true}).waitFor();
   if (process.env.HOSTED_SCREENSHOT) {
     await page.setViewportSize({width:390,height:1180});
@@ -129,12 +130,6 @@ try {
   assert.equal(await page.getByText("GOLFZON · Admiralty", {exact:true}).count(),0);
   await page.getByRole("link", {name:"Rounds you're hosting", exact:true}).click();
   await simulator.waitFor();
-  await page.route("**/simulators/indoor-golf-example-1080.jpg",route=>route.abort("failed"));
-  await page.reload();
-  await banner.scrollIntoViewIfNeeded();
-  await banner.locator("img").waitFor({state:"detached"});
-  assert.equal(await banner.locator("svg").count(),1);
-  assert.equal(await banner.getByText("Example photo",{exact:true}).count(),0);
   await simulator.getByRole("button",{name:"View round",exact:true}).click();
   await simulator.getByRole("button",{name:"Cancel session",exact:true}).click();
   const dialog = page.getByRole("dialog", {name:"Review cancellation"});
@@ -145,7 +140,8 @@ try {
   await dialog.getByRole("button",{name:"Cancel session",exact:true}).click();
   await simulator.waitFor({state:"detached"});
   await course.waitFor();
-  console.log("PASS mobile Play: one hosted list, both round types, search, course navigation, simulator details and cancellation, discovery separation and photo fallback.");
+  assert.deepEqual(exampleRequests,[]);
+  console.log("PASS mobile Play: stock photo and credit hidden, course photo and credit preserved, one hosted list, navigation, filtering and simulator cancellation.");
 } finally {
   await browser?.close();
   await server.close();

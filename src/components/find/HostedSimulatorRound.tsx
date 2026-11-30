@@ -7,7 +7,6 @@ import type { SimulatorSession } from "../../lib/simulatorSessions";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { SimulatorSessionRecovery } from "./SimulatorSessionCard";
-import { SimulatorRoundBanner } from "./SimulatorRoundBanner";
 import { RoundTypeLabel, ViewRoundText, roundPreviewActionClass, roundPreviewBodyClass, roundPreviewClass, roundPreviewDateClass, roundPreviewTitleClass } from "../golfcall/RoundPreviewStyle";
 
 export function HostedSimulatorRound({ api, row, onCancelled }: {
@@ -29,7 +28,6 @@ export function HostedSimulatorRound({ api, row, onCancelled }: {
   return (
     <>
       <article className={roundPreviewClass + " w-full"} data-session-id={row.id}>
-        <SimulatorRoundBanner flush />
         <div className={roundPreviewBodyClass}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={roundPreviewDateClass}>{day} · {time}</span>

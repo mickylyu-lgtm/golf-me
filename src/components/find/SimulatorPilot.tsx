@@ -1,7 +1,6 @@
 import { useAuth } from "../../context/AuthContext";
 import {useSimulatorApi} from "../../lib/simulatorApiContext";
 import {SimulatorSessions} from "./SimulatorSessions";
-import { SimulatorRoundBanner } from "./SimulatorRoundBanner";
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarDays, Clock3, MapPin, Monitor, Plus, Users, Check } from "lucide-react";
 import { simulatorCityForLocation, simulatorVenuesForCity } from "../../data/simulatorVenues";
@@ -40,7 +39,6 @@ function SimulatorDemo({ initialHosting = false, onHost, onBack, locationLabel =
  </div>
  <div className="flex items-center justify-between"><h3 className="text-lg font-bold">Simulator sessions</h3><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Demo preview</span></div>
  <article className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-  <SimulatorRoundBanner />
   <div className="mt-3 flex items-center justify-between text-xs"><span className="flex items-center gap-1 rounded-full bg-fairway-50 px-3 py-1 font-semibold text-fairway-800"><Monitor size={13}/>Simulator</span><span className="text-slate-400">Example session</span></div>
   <h3 className="mt-4 text-lg font-bold">After-class swings</h3><p className="mt-1 text-sm font-semibold text-slate-700">{current.name} · {current.area}</p>
   <div className="mt-4 flex gap-5 text-sm text-slate-600"><span className="flex items-center gap-2"><CalendarDays size={16}/>Thu · 6:00 PM</span><span className="flex items-center gap-2"><Clock3 size={16}/>90 min</span></div>
