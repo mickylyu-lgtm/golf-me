@@ -30,7 +30,7 @@ import { useShareActions } from "../lib/useShareActions";
 import { hostedFirst } from "../lib/hostedFirst";
 
 import { HostedSimulatorRound } from "../components/find/HostedSimulatorRound";
-import { simulatorVenues } from "../data/simulatorVenues";
+import { simulatorCityForLocation, simulatorVenues } from "../data/simulatorVenues";
 import { useSimulatorApi } from "../lib/simulatorApiContext";
 import { useHostedSimulators } from "../lib/useHostedSimulators";
 
@@ -41,7 +41,7 @@ interface GolfCallsProps {
 
 export function GolfCalls({ embedded = false, showHostedSimulators = false }: GolfCallsProps) {
   const { currentUser, golfCalls, getGolfer, followingGolfers, circleGolfers, playedWithIds } = useData();
-  const { isDemo } = useAuth();
+  const { isDemo, authUser } = useAuth();
   const rounds = useRealRounds();
   const { t } = useLocale();
   const navigate = useNavigate();
@@ -59,8 +59,6 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
   const simulatorApi = useSimulatorApi();
   // Course-specific Auto-Match preferences do not apply to simulator sessions.
   const hostedApi = showHostedSimulators && pathname === "/find" && !isMatched ? simulatorApi : null;
-  const hostedSimulators = useHostedSimulators(hostedApi);
-  const removeSimulator = hostedSimulators.remove;
   const [cancelledApi, setCancelledApi] = useState<typeof hostedApi>(null);
 
   const { when, radius, intent, budgetMax, skill, vibe: vibeFilter, walk, date: customDate } = useMemo(
@@ -68,6 +66,9 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
     [searchParams],
   );
   const effectiveLoc = useMemo(() => effectiveLocation(currentUser, searchParams), [currentUser, searchParams]);
+
+  const hostedSimulators = useHostedSimulators(hostedApi, simulatorCityForLocation(effectiveLoc.label));
+  const removeSimulator = hostedSimulators.remove;
 
   const effectivePrefs = useMemo(() => effectiveNewPreferences(currentUser, searchParams), [currentUser, searchParams]);
   const preferenceContext = useMemo(() => ({
@@ -154,12 +155,14 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
   // never mistaken for someone else's round further down the list.
   const myHosted = results.filter((c) => c.hostId === currentUser.id);
   const otherRounds = results.filter((c) => c.hostId !== currentUser.id);
-  const mySimulatorRows = hostedSimulators.rows.filter((row) => {
+  const matchingSimulatorRows = hostedSimulators.rows.filter((row) => {
     if (!trimmedQuery) return true;
     const venue = simulatorVenues.find((item) => item.id === row.venue_id);
     return [venue?.name, venue?.area, venue?.address, t("simulator.category")]
       .some((label) => label?.toLowerCase().includes(trimmedQuery));
   });
+  const mySimulatorRows = matchingSimulatorRows.filter((row) => row.is_host);
+  const otherSimulatorRows = matchingSimulatorRows.filter((row) => !row.is_host);
   const hasHosted = myHosted.length > 0 || mySimulatorRows.length > 0;
   const hostedEntries = [
     ...myHosted.map((call) => ({ kind: "course" as const, time: roundSortTime(call), call })),
@@ -267,7 +270,7 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
             isMatched ? <GolfCallCard key={`course-${entry.call.id}`} call={entry.call} matchPreferences={effectivePrefs} />
               : <RoundStripCard key={`course-${entry.call.id}`} call={entry.call} layout="list" />
           ) : hostedApi && (
-            <HostedSimulatorRound key={`sim-${entry.row.id}`} api={hostedApi} row={entry.row} onCancelled={(id) => {
+            <HostedSimulatorRound key={`sim-${entry.row.id}`} api={hostedApi} actorId={authUser?.id} row={entry.row} onCancelled={(id) => {
               removeSimulator(id);
               setCancelledApi(hostedApi);
             }} />
@@ -280,7 +283,7 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
         <p role="status">{t("simulator.loadError")}</p>
         <Button size="sm" variant="outline" onClick={hostedSimulators.refresh}>{t("simulator.refresh")}</Button>
       </div>}
-      {!isMatched && (!hasHosted || otherRounds.length > 0) && (
+      {!isMatched && (!hasHosted || otherRounds.length > 0 || otherSimulatorRows.length > 0) && (
         <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">{t("find.upcomingRounds")}</h2>
       )}
 
@@ -290,7 +293,7 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
         <GolfMeLoader className="py-12" />
       ) : view === "error" ? (
         <LoadErrorState onRetry={rounds.retry} />
-      ) : results.length === 0 && !hasHosted && !hostedSimulators.loading && !hostedSimulators.failed ? (
+      ) : results.length === 0 && otherSimulatorRows.length === 0 && !hasHosted && !hostedSimulators.loading && !hostedSimulators.failed ? (
         isMatched ? (
           <EmptyState
             icon={<SlidersHorizontal size={20} />}
@@ -348,10 +351,15 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
             }
           />
         )
-      ) : (
+      ) : null}
+      {(otherRounds.length > 0 || otherSimulatorRows.length > 0) && (
         <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
           {otherRounds.map((call) => (
             <GolfCallCard key={call.id} call={call} matchPreferences={isMatched ? effectivePrefs : undefined} />
+          ))}
+          {hostedApi && otherSimulatorRows.map((row) => (
+            <HostedSimulatorRound key={'sim-' + row.id} api={hostedApi} actorId={authUser?.id} row={row}
+              onCancelled={removeSimulator} onChanged={hostedSimulators.refresh} />
           ))}
         </div>
       )}

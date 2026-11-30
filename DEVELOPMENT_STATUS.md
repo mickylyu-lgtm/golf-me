@@ -1,3 +1,7 @@
+## November 30: simulator rounds visible to guests
+
+Play → Rounds previously discarded every simulator session whose viewer was not the host. It now uses the existing authorized simulator feed for the viewer's selected playing area, showing eligible guests the same Simulator cards alongside course rounds. Hosts still see their own rounds across supported cities. Guests can view, join and leave; the existing booking disclaimer, eligibility, capacity, idempotent retry, cancellation and recovery still apply. No migrations, production data writes, or native changes.
+
 ## November 30: hide stock simulator imagery
 
 Hosted, discovery and demo simulator cards no longer show the example photo or its credit; no blank banner replaces it. Venue names and round actions remain. Course imagery and source credits are unchanged.

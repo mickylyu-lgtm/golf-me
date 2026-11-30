@@ -2,7 +2,7 @@ import {simulatorCapacities} from '../../data/simulatorVenues';
 import {useLocale} from "../../i18n/LocaleContext";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {simulatorCityForLocation,simulatorVenuesForCity} from '../../data/simulatorVenues';
-import {clearSimulatorCreateKey,readSimulatorCreateKey,saveSimulatorCreateKey,isDefinitiveSimulatorCreateFailure,isSimulatorRecoveryLabel,pendingSimulatorJoinSlot,SIMULATOR_RECOVERY_LABELS,simulatorStartInstant,withSimulatorLabel,type SimulatorDraft,type SimulatorRecoveryLabel,type SimulatorSession,type createSimulatorSessions} from '../../lib/simulatorSessions';
+import {clearSimulatorCreateKey,readSimulatorCreateKey,saveSimulatorCreateKey,isDefinitiveSimulatorCreateFailure,joinSimulatorRound,SIMULATOR_RECOVERY_LABELS,simulatorStartInstant,withSimulatorLabel,type SimulatorDraft,type SimulatorRecoveryLabel,type SimulatorSession,type createSimulatorSessions} from '../../lib/simulatorSessions';
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { SimulatorSessionCard } from "./SimulatorSessionCard";
 import { Link } from "react-router-dom";
@@ -76,26 +76,7 @@ export function SimulatorSessions({api,locationLabel,initialHosting=false,actorI
   }),t("simulator.posted"),()=>setHosting(false));
  }
  function join(sessionId:string){
-  const storage=tabStorage();
-  const slot=pendingSimulatorJoinSlot(actorId,sessionId);
-  let saved:unknown;
-  try{saved=slot?storage?.getItem(slot):null}catch{/* Optional storage. */}
-  const preferred=isSimulatorRecoveryLabel(saved)?saved:joinAttempts.current.get(sessionId);
-  void act(current=>withSimulatorLabel(preferred,async label=>{
-   if(!current())throw new Error("simulator_unavailable");
-   joinAttempts.current.set(sessionId,label);
-   try{if(slot)storage?.setItem(slot,label)}catch{/* Optional storage. */}
-   const clear=()=>{
-    if(!current())return;
-    if(joinAttempts.current.get(sessionId)===label)joinAttempts.current.delete(sessionId);
-    try{if(slot&&storage?.getItem(slot)===label)storage.removeItem(slot)}catch{/* Optional storage. */}
-   };
-   try{await api.join(sessionId,label);clear()}
-   catch(e){
-    if(e instanceof Error&&["recovery_label_in_use","session_full","simulator_open_join_limit","label_conflict_stale","invalid_recovery_label"].includes(e.message))clear();
-    throw e;
-   }
-  }),t("simulator.joined"));
+  void act(current=>joinSimulatorRound(api,joinAttempts.current,actorId,sessionId,current),t("simulator.joined"));
  }
  const visibleRows=discoveryOnly?rows.filter(row=>!row.is_host):rows;
  const area=locationLabel.trim();

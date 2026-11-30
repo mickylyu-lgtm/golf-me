@@ -8,15 +8,51 @@ import { tutorialTestPlugin } from "./tutorial-test-plugin.mjs";
 
 process.env.VITE_SUPABASE_URL = "http://127.0.0.1:9";
 process.env.VITE_SUPABASE_ANON_KEY = "dummy";
+const liveFixture = { round: null, joined: false };
 const server = await createServer({
   server: {host:"127.0.0.1",port:0,fs:{allow:[process.cwd(),resolve(dirname(fileURLToPath(import.meta.resolve("vite/package.json"))),"../..")]}},
   plugins: [tutorialTestPlugin(), {
     name:"simulator-round-banner-fixture",
     enforce:"pre",
+    configureServer(vite) {
+      vite.middlewares.use("/__simulator-round-test", async (req, res) => {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        const { name, args, role } = JSON.parse(body);
+        let result = { data: null, error: null };
+        if (name === "create_simulator_session" && role === "host") {
+          liveFixture.round = {
+            id: "11223344-1111-4111-8111-111122223339", venue_id: args.venue_id,
+            starts_at: args.starts_at, capacity: args.capacity, duration_minutes: args.duration_minutes,
+          };
+          result.data = liveFixture.round.id;
+        } else if (name === "list_simulator_sessions") {
+          result.data = liveFixture.round && args.city === "nyc" ? [{
+            ...liveFixture.round, occupied: liveFixture.joined ? 2 : 1,
+            is_host: role === "host", joined: role === "host" || liveFixture.joined,
+            own_recovery_label: role === "host" || liveFixture.joined ? "blue-1" : null,
+          }] : [];
+        } else if (name === "join_simulator_session" && role === "guest" && args.session_id === liveFixture.round?.id) {
+          liveFixture.joined = true;
+        } else if (name === "leave_simulator_session" && role === "guest" && args.session_id === liveFixture.round?.id) {
+          liveFixture.joined = false;
+        } else {
+          result.error = {message: "unexpected_fixture_rpc"};
+        }
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify(result));
+      });
+    },
     transform(source,id) {
       if (!id.endsWith("/src/lib/simulatorApiContext.ts")) return;
       return source.replace('export function useSimulatorApi(scope',`
 const fixtureApi = createSimulatorSessions(async (name, args) => {
+  const newRole = new URLSearchParams(window.location.search).get("simFixtureRole");
+  if (newRole) sessionStorage.setItem("simFixtureRole", newRole);
+  const role = sessionStorage.getItem("simFixtureRole");
+  if (role) return await (await fetch("/__simulator-round-test", {
+    method: "POST", body: JSON.stringify({name, args, role}),
+  })).json();
   const hk = args.city === "hk";
   if (new URLSearchParams(window.location.search).has("fixtureHost")) sessionStorage.setItem("fixtureSimulatorHost", "1");
   const hostFixture = sessionStorage.getItem("fixtureSimulatorHost") === "1";
@@ -52,7 +88,9 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   await page.goto(base);
-  await page.evaluate(async () => {
+  const seedAccount = async (page) => {
+    await page.goto(base);
+    await page.evaluate(async () => {
     const {seedData} = await import("/src/lib/storage.ts");
     const data = seedData();
     data.session = {isLoggedIn:true,hasOnboarded:true};
@@ -67,7 +105,9 @@ try {
     localStorage.setItem("golfme:isDemo","1");
     localStorage.setItem("golfme:data:v8",JSON.stringify(data));
     localStorage.setItem("golfme:locale","en");
-  });
+    });
+  };
+  await seedAccount(page);
   const exampleRequests = [];
   page.on("request", (request) => { if (request.url().includes("indoor-golf-example")) exampleRequests.push(request.url()); });
   const viewportIsNotOverflowing = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -141,6 +181,44 @@ try {
   await simulator.waitFor({state:"detached"});
   await course.waitFor();
   assert.deepEqual(exampleRequests,[]);
+  const host = page;
+  const guestContext = await browser.newContext({viewport:{width:390,height:940},locale:"en-US",timezoneId:"America/New_York",isMobile:true,hasTouch:true});
+  await guestContext.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+  const guest = await guestContext.newPage();
+  await seedAccount(guest);
+  await host.goto(base + "/golf-calls/new?session=simulator&loc=New+York&simFixtureRole=host");
+  await host.getByRole("heading", {name:"Host a simulator session", exact:true}).waitFor();
+  await host.locator("select").first().selectOption("five-iron-grand-central");
+  const starts = new Date(Date.now() + 2 * 86400000).toISOString().slice(0,10);
+  await host.locator('[name="date"]').fill(starts);
+  await host.locator('[name="time"]').fill("11:00");
+  await host.locator('[name="capacity"]').selectOption("2");
+  await host.locator('input[type="checkbox"]').check();
+  await host.getByRole("button",{name:"Post simulator session",exact:true}).click();
+  await host.getByRole("link",{name:"Rounds you're hosting",exact:true}).click();
+  const id = liveFixture.round.id;
+  const round = (page) => page.locator('article[data-session-id="' + id + '"]');
+  await host.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').waitFor();
+  const guestListsNyc = guest.waitForResponse(r=>r.url().endsWith("/__simulator-round-test") && r.request().postDataJSON()?.args?.city==="nyc");
+  await guest.goto(base + "/find?tab=rounds&loc=Hong+Kong&simFixtureRole=guest");
+  const guestNotice=guest.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
+  if (await guestNotice.isVisible()) await guestNotice.click();
+  await guestListsNyc;
+  assert.equal(await round(guest).count(),0,"other cities should not show the NYC guest round");
+  await guest.goto(base + "/find?tab=rounds&loc=New+York&simFixtureRole=guest");
+  await round(guest).getByRole("heading",{name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
+  assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
+  await round(guest).getByRole("button",{name:"View round",exact:true}).click();
+  await round(guest).getByRole("button",{name:"Join session",exact:true}).click();
+  await round(guest).getByRole("button",{name:"Leave session",exact:true}).waitFor();
+  assert.equal(liveFixture.joined,true);
+  await guest.reload();
+  await round(guest).getByRole("button",{name:"View round",exact:true}).click();
+  await round(guest).getByRole("button",{name:"Leave session",exact:true}).click();
+  await round(guest).getByRole("button",{name:"Join session",exact:true}).waitFor();
+  assert.equal(liveFixture.joined,false);
+  await guestContext.close();
+  console.log("PASS two mobile sessions: host submission, separate guest sees it in Rounds, joins, reloads and leaves; other cities don't show it.");
   console.log("PASS mobile Play: stock photo and credit hidden, course photo and credit preserved, one hosted list, navigation, filtering and simulator cancellation.");
 } finally {
   await browser?.close();

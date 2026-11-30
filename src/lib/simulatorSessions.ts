@@ -83,6 +83,37 @@ export async function withSimulatorLabel<T>(preferred:SimulatorRecoveryLabel|und
 export function pendingSimulatorJoinSlot(actorId:string|undefined,sessionId:string):string|null {
  return actorId&&uuid.test(actorId)&&uuid.test(sessionId)?"golfme:simulator-join:v1:"+actorId+":"+sessionId:null;
 }
+/** Persist the pending label across uncertain join replies without storing round details. */
+export async function joinSimulatorRound(
+ api: { join: (id: string, label: SimulatorRecoveryLabel) => Promise<void> },
+ attempts: Map<string, SimulatorRecoveryLabel>,
+ actorId: string | undefined,
+ sessionId: string,
+ current: () => boolean,
+): Promise<void> {
+ let storage: Storage | undefined;
+ try { storage = window.sessionStorage; } catch { /* Optional storage. */ }
+ const slot = pendingSimulatorJoinSlot(actorId, sessionId);
+ let saved: unknown;
+ try { saved = slot ? storage?.getItem(slot) : null; } catch { /* Optional storage. */ }
+ const preferred = isSimulatorRecoveryLabel(saved) ? saved : attempts.get(sessionId);
+ await withSimulatorLabel(preferred, async label => {
+  if (!current()) throw new Error("simulator_unavailable");
+  attempts.set(sessionId, label);
+  try { if (slot) storage?.setItem(slot, label); } catch { /* Optional storage. */ }
+  const clear = () => {
+   if (!current()) return;
+   attempts.delete(sessionId);
+   try { if (slot && storage?.getItem(slot) === label) storage.removeItem(slot); } catch { /* Optional storage. */ }
+  };
+  try { await api.join(sessionId, label); clear(); }
+  catch (error) {
+   if (error instanceof Error && ["recovery_label_in_use","session_full","simulator_open_join_limit","label_conflict_stale","invalid_recovery_label"].includes(error.message)) clear();
+   throw error;
+  }
+ });
+}
+
 export function simulatorClientEnabled(flag: unknown, userId: string | undefined, isDemo: boolean): boolean {
  return flag === "true" && Boolean(userId) && !isDemo;
 }

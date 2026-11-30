@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { simulatorVenues } from "../data/simulatorVenues";
+import { simulatorVenues, type SimulatorCity } from "../data/simulatorVenues";
 import type { SimulatorApi } from "./simulatorApiContext";
 import type { SimulatorSession } from "./simulatorSessions";
 
 const cities = [...new Set(simulatorVenues.map((venue) => venue.city))];
 
-export function useHostedSimulators(api: SimulatorApi | null) {
+export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCity | undefined) {
   const [snapshot, setSnapshot] = useState<{
     api: SimulatorApi;
+    city: SimulatorCity | undefined;
     rows: SimulatorSession[];
     failed: boolean;
   } | null>(null);
@@ -27,21 +28,22 @@ export function useHostedSimulators(api: SimulatorApi | null) {
       if (!current) return;
       const rows = new Map<string, SimulatorSession>();
       let failed = false;
-      for (const result of results) {
+      for (const [index, result] of results.entries()) {
         if (result.status === "rejected" || !Array.isArray(result.value)) {
           failed = true;
           continue;
         }
         for (const row of result.value) {
-          if (row?.is_host === true && Number.isFinite(Date.parse(row.starts_at))) rows.set(row.id, row);
+          if (typeof row?.is_host !== "boolean" || !Number.isFinite(Date.parse(row.starts_at))) continue;
+          if (row.is_host || cities[index] === city) rows.set(row.id, row);
         }
       }
-      setSnapshot({ api, rows: [...rows.values()], failed });
+      setSnapshot({ api, city, rows: [...rows.values()], failed });
     });
     return () => { current = false; };
-  }, [api, version]);
+  }, [api, city, version]);
 
-  const own = api && snapshot?.api === api ? snapshot : null;
+  const own = api && snapshot?.api === api && snapshot.city === city ? snapshot : null;
   return {
     rows: own?.rows.filter((row) => removed?.api !== api || !removed.ids.has(row.id)) ?? [],
     loading: api !== null && own === null,
