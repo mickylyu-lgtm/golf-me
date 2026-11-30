@@ -5,6 +5,7 @@ import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useRealRounds } from "../context/RealRoundsContext";
 import { useLocale } from "../i18n/LocaleContext";
+import { RoundStripCard } from "../components/golfcall/RoundStripCard";
 import { GolfCallCard } from "../components/golfcall/GolfCallCard";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -263,7 +264,8 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
         <section aria-label={t("find.yourHostedRounds")} className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
           <h2 className="text-sm font-bold uppercase tracking-wide text-fairway-700 lg:col-span-2">{t("find.yourHostedRounds")}</h2>
           {hostedEntries.map((entry) => entry.kind === "course" ? (
-            <GolfCallCard key={`course-${entry.call.id}`} call={entry.call} matchPreferences={isMatched ? effectivePrefs : undefined} />
+            isMatched ? <GolfCallCard key={`course-${entry.call.id}`} call={entry.call} matchPreferences={effectivePrefs} />
+              : <RoundStripCard key={`course-${entry.call.id}`} call={entry.call} layout="list" />
           ) : hostedApi && (
             <HostedSimulatorRound key={`sim-${entry.row.id}`} api={hostedApi} row={entry.row} onCancelled={(id) => {
               removeSimulator(id);

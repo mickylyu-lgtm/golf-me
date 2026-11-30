@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import type { GolfCall } from "../../types";
 import { useData } from "../../context/DataContext";
 import { useAuth } from "../../context/AuthContext";
@@ -11,16 +11,18 @@ import { FittedSatelliteTiles } from "../courses/SatelliteTiles";
 import { SatelliteAttribution } from "../courses/CourseThumb";
 import { POINT_THUMB_ZOOM } from "../../../supabase/functions/_shared/courseBounds.ts";
 import { GenericCourseIllustration } from "../courses/CourseHero";
-import { CLICKABLE_CARD_CLASS } from "../ui/cardStyles";
+
 import { matchHandpickedCourse } from "../../lib/handpickedCourses";
 import { bookingStatusView } from "../../lib/bookingStatus";
 import { formatDate, formatMoney } from "../../lib/format";
 import { roundedMiles } from "../../lib/geo";
+import { formatRoundTimeLabel } from "../../lib/roundDisplayTime";
+import { RoundTypeLabel, ViewRoundText, roundPreviewActionClass, roundPreviewBodyClass, roundPreviewClass, roundPreviewDateClass, roundPreviewTitleClass } from "./RoundPreviewStyle";
 import { RoundShareButton } from "./RoundShareButton";
 
-// Home discovery only: View round preserves the existing detail/confirmation
+// View round preserves the existing detail/confirmation
 // flow. No joining, booking, location inference or new image API requests.
-export function RoundStripCard({ call }: { call: GolfCall }) {
+export function RoundStripCard({ call, layout = "strip" }: { call: GolfCall; layout?: "strip" | "list" }) {
   const { t, locale } = useLocale();
   const navigate = useNavigate();
   const { currentUser, getGolfer } = useData();
@@ -48,7 +50,7 @@ export function RoundStripCard({ call }: { call: GolfCall }) {
   const canShare = !isDemo && call.hostId === currentUser.id && call.status !== "completed" && call.status !== "cancelled";
   const price = call.estimatedPricePerPerson !== null && Number.isFinite(call.estimatedPricePerPerson) && call.estimatedPricePerPerson >= 0 ? formatMoney(call.estimatedPricePerPerson) : null;
   return (
-    <article className={`flex w-[calc(100vw-3rem)] max-w-sm shrink-0 snap-start flex-col overflow-hidden sm:w-80 ${CLICKABLE_CARD_CLASS}`}>
+    <article className={`${roundPreviewClass} ${layout === "strip" ? "w-[calc(100vw-3rem)] max-w-sm shrink-0 snap-start sm:w-80" : "w-full"}`}>
       <button
         type="button"
         onClick={() => navigate(`/golf-calls/${call.id}`)}
@@ -61,9 +63,9 @@ export function RoundStripCard({ call }: { call: GolfCall }) {
           </span>
           {((showImage && !showingPhoto && course?.heroImageKind === "satellite") || showTiles) && <span className="absolute left-3 top-3 rounded-md bg-brand-forest px-2 py-1 text-[11px] font-semibold text-white">{t("courseImage.satellite")}</span>}
         </span>
-        <span className="flex w-full flex-1 flex-col gap-2 bg-[#fffdf7] p-4">
-          <span className="break-words text-xs font-bold tracking-wide text-fairway-800">{formatDate(call.dateISO, locale, t)} · {call.timeLabel}</span>
-          <span className="break-words text-xl font-bold leading-tight text-brand-forest sm:text-2xl">{call.course}</span>
+        <span className={roundPreviewBodyClass}>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className={roundPreviewDateClass}>{formatDate(call.dateISO, locale, t)} · {formatRoundTimeLabel(call.timeLabel, locale)}</span><RoundTypeLabel /></span>
+          <span className={roundPreviewTitleClass}>{call.course}</span>
           <span className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
             <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden />
             <span className="break-words">{[call.areaLabel, call.distanceMiles !== undefined ? t("golfCallCard.miAway", { miles: roundedMiles(call.distanceMiles) }) : null, `${call.holes} ${t("host.holes").toLocaleLowerCase(locale)}`].filter(Boolean).join(" · ")}</span>
@@ -82,8 +84,8 @@ export function RoundStripCard({ call }: { call: GolfCall }) {
               {host && <span className="block break-words text-slate-500">{call.hostId === currentUser.id ? t("golfCallCard.hostedByYou") : t("golfCallCard.hostedBy", { name: host.name })}</span>}
             </span>
           </span>}
-          <span className="mt-1 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-forest px-3 py-2 text-sm font-semibold text-white">
-            {t("chatInbox.viewRound")} <ArrowRight size={14} aria-hidden />
+          <span className={roundPreviewActionClass}>
+            <ViewRoundText />
           </span>
         </span>
       </button>

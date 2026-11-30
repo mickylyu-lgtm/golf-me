@@ -1,6 +1,6 @@
 ## November 30: unified Hosted Rounds (local candidate)
 
-Play → Rounds shows upcoming simulator and course rounds you host in one section. The Simulator badge distinguishes indoor cards without a second hosted list. The Simulators tab remains for discovery and points hosts back to their rounds. Course details, simulator management/cancellation, and recovery remain available. Course Auto-Match, feature eligibility, and booking rules are unchanged.
+Play → Rounds shows upcoming simulator and course rounds you host in one section. Both use the photo-first Home card style, with simple Course / Simulator labels and a consistent View round action. Course previews and detail normalize explicit clock times for display (including the reported bare 11 as 11:00 AM in English); other ambiguous hour-only entries are not guessed. The Simulators tab remains for discovery and points hosts back to their rounds. Course details, simulator management/cancellation, and recovery remain available. Course Auto-Match, feature eligibility, and booking rules are unchanged.
 
 Uses the existing city-scoped, upcoming simulator feed for supported markets, with owner filtering on the client and no schema, permissions, production data, or native changes. As before, unavailable sessions use the existing recovery path. The feed has a 100-row-per-city limit; a dedicated hosted-session endpoint would be needed to remove that limit if the pilot outgrows it.
 

@@ -30,6 +30,7 @@ import { useShareActions } from "../lib/useShareActions";
 import { GolfMeLoader } from "../components/loading/GolfMeLoader";
 import { LoadErrorState } from "../components/ui/LoadStates";
 import { useToast } from "../context/ToastContext";
+import { formatRoundTimeLabel } from "../lib/roundDisplayTime";
 import { useLocale } from "../i18n/LocaleContext";
 import { Avatar } from "../components/ui/Avatar";
 import { FoundingMark } from "../components/golfer/FoundingGolfer";
@@ -259,7 +260,7 @@ export function GolfCallDetail() {
             <CalendarDays size={12} /> {t("golfCallDetail.when")}
           </p>
           <p className="mt-1 font-bold text-slate-800">{formatDate(call.dateISO, locale, t)}</p>
-          <p className="text-sm text-slate-500">{call.timeLabel}</p>
+          <p className="text-sm text-slate-500">{formatRoundTimeLabel(call.timeLabel, locale)}</p>
           {!isDemo && <p className="mt-1 text-[11px] leading-tight text-slate-400">{t("golfCallDetail.teeTimeDisclaimer")}</p>}
         </div>
         <div className="rounded-2xl border border-slate-100 bg-white p-4">

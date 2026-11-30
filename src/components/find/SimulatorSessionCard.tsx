@@ -24,14 +24,19 @@ export function SimulatorSessionCard({ row, api, actions }: {
         <p>{date.format(new Date(row.starts_at))} · {t("simulator.minutes", { count: row.duration_minutes })}</p>
         <p>{t("simulator.occupancy", { occupied: row.occupied, capacity: row.capacity })}</p>
         {actions}
-        {(row.joined || row.is_host) && (
-          <details className="mt-3 text-sm text-slate-600">
-            <summary className="cursor-pointer font-medium">{t("simulator.manageThisSession")}</summary>
-            {isSimulatorRecoveryLabel(row.own_recovery_label) && <p className="mt-2">{t("simulator.labelReminder", { label: simulatorLabelText(row.own_recovery_label, t) })}</p>}
-            <SimulatorRecoveryCode api={api} sessionId={row.id} />
-          </details>
-        )}
+        {(row.joined || row.is_host) && <SimulatorSessionRecovery row={row} api={api} />}
       </div>
     </article>
+  );
+}
+
+export function SimulatorSessionRecovery({row, api}: {row: SimulatorSession; api: SimulatorApi}) {
+  const {t} = useLocale();
+  return (
+    <details className="mt-3 text-sm text-slate-600">
+      <summary className="cursor-pointer font-medium">{t("simulator.manageThisSession")}</summary>
+      {isSimulatorRecoveryLabel(row.own_recovery_label) && <p className="mt-2">{t("simulator.labelReminder", { label: simulatorLabelText(row.own_recovery_label, t) })}</p>}
+      <SimulatorRecoveryCode api={api} sessionId={row.id} />
+    </details>
   );
 }

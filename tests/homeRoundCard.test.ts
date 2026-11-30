@@ -1,4 +1,5 @@
 import { realRoundToGolfCall } from "../src/lib/golfCall.ts";
+import { formatRoundTimeLabel } from "../src/lib/roundDisplayTime.ts";
 import type { RoundRow } from "../src/lib/golfCall.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +24,16 @@ const modules: Record<string, unknown> = {
  "../../i18n/LocaleContext": {useLocale:()=>({locale:"en",t:(key:string,vars:Record<string,unknown>={})=>key+" "+Object.values(vars).join(" ")})},
  "../ui/Avatar": {Avatar:()=>createElement("span",{"data-avatar":true})},
  "../courses/CourseHero": {GenericCourseIllustration:()=>createElement("svg",{"data-fallback":true})},
- "../ui/cardStyles": {CLICKABLE_CARD_CLASS:"card"},
+ "../../lib/roundDisplayTime": { formatRoundTimeLabel },
+ "./RoundPreviewStyle": {
+  RoundTypeLabel: () => createElement("span", null, "Course"),
+  ViewRoundText: () => createElement("span", null, "View round"),
+  roundPreviewClass: "card",
+  roundPreviewBodyClass: "body",
+  roundPreviewDateClass: "date",
+  roundPreviewTitleClass: "title",
+  roundPreviewActionClass: "action",
+ },
  "../../lib/handpickedCourses":{matchHandpickedCourse:(name:string)=>name==="Known Course"?{heroImageUrl:"/verified.jpg",heroImageCredit:"Verified credit",heroImageKind:"photo"}:name==="Aerial Course"?{heroImageUrl:"/aerial.jpg",heroImageCredit:"Aerial credit",heroImageKind:"satellite"}:undefined},
  "../../lib/bookingStatus":{bookingStatusView:(call:any)=>({visible:true,labelKey:call.bookingStatus==="booked"?"booked-host-reported":"not-provided"})},
  "../../lib/format":{formatDate:()=>"Saturday, Dec 12",formatMoney:(n:number)=>"$"+n},
@@ -80,3 +90,5 @@ test("a blank host estimate stays absent through real-round mapping and the Home
   else assert.ok(html.includes("~$" + price));
  }
 });
+
+test("legacy 11 includes minutes and AM on the Home card", () => assert.match(render({timeLabel:"11"}), /11:00 AM/));

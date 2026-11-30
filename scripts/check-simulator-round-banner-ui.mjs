@@ -47,7 +47,7 @@ const base = "http://127.0.0.1:" + server.httpServer.address().port;
 let browser;
 try {
   browser = await chromium.launch({args:["--no-sandbox"],executablePath:process.env.CHROMIUM_EXECUTABLE});
-  const context = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:"en-US",reducedMotion:"reduce",isMobile:true,hasTouch:true});
+  const context = await browser.newContext({viewport:{width:390,height:940},deviceScaleFactor:2,locale:"en-US",timezoneId:"America/New_York",reducedMotion:"reduce",isMobile:true,hasTouch:true});
   await context.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
@@ -57,8 +57,11 @@ try {
     const data = seedData();
     data.session = {isLoggedIn:true,hasOnboarded:true};
     const round = data.golfCalls[0];
-    data.golfCalls = [{...round,id:"hosted-course-fixture",hostId:data.currentUserId, course:"Hosted Course Fixture",
-      status:"open", dateISO:new Date(Date.now() + 2 * 86400000).toISOString(), timeLabel:"2:30 PM",
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(12,0,0,0);
+    data.golfCalls = [{...round,id:"hosted-course-fixture",hostId:data.currentUserId, course:"Skyway Golf Course", areaLabel:"Jersey City, New Jersey",
+      status:"open", dateISO:tomorrow.toISOString(), timeLabel:"11",
       joinedGolferIds:[data.currentUserId]}];
     data.golfers = data.golfers.map(g => ({...g,photoUrl:""}));
     localStorage.setItem("golfme:isDemo","1");
@@ -76,7 +79,7 @@ try {
     if (await noticeClose.isVisible()) await noticeClose.click();
     const card=page.locator("article[data-session-id]");
     await card.getByRole("heading",{name:heading,exact:true}).waitFor();
-    await card.getByRole("button",{name:action,exact:true}).waitFor();
+    await card.getByRole("button",{name:query ? "View round" : action,exact:true}).waitFor();
     assert.equal(await banner.getByText("Example photo",{exact:true}).count(),1);
     await banner.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('[data-testid="simulator-round-banner"] img')?.naturalWidth === 1080);
@@ -91,11 +94,24 @@ try {
   }
   const hosted = page.getByRole("region", {name:"Rounds you're hosting"});
   const simulator = hosted.locator("article[data-session-id]");
-  const course = hosted.getByText("Hosted Course Fixture", {exact:true});
+  const course = hosted.getByText("Skyway Golf Course", {exact:true});
   await course.waitFor();
-  assert.equal(await simulator.evaluate((card) => card.previousElementSibling?.textContent.includes("Hosted Course Fixture")), true);
+  assert.equal(await simulator.evaluate((card) => card.previousElementSibling?.textContent.includes("Skyway Golf Course")), true);
   assert.equal(await hosted.getByRole("heading", {name:"Rounds you're hosting"}).count(),1);
   assert.equal(await page.getByText("Five Iron Golf · Long Island City", {exact:true}).count(),0);
+  await hosted.getByText("Tomorrow · 11:00 AM",{exact:true}).waitFor();
+  await hosted.getByText("Course",{exact:true}).waitFor();
+  await hosted.getByText("Simulator",{exact:true}).waitFor();
+  if (process.env.HOSTED_SCREENSHOT) {
+    await page.setViewportSize({width:390,height:1180});
+    await hosted.locator("img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode().catch(() => {}))));
+    await hosted.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+    await page.evaluate(()=>window.scrollBy(0,-75));
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:process.env.HOSTED_SCREENSHOT});
+    await page.setViewportSize({width:390,height:940});
+  }
+  await simulator.getByRole("button",{name:"View round",exact:true}).click();
   await simulator.getByText("Manage this session", {exact:true}).click();
   await simulator.getByText("Your private label: Gold 2.",{exact:true}).waitFor();
   const search = page.locator('input[type="search"]');
@@ -119,6 +135,7 @@ try {
   await banner.locator("img").waitFor({state:"detached"});
   assert.equal(await banner.locator("svg").count(),1);
   assert.equal(await banner.getByText("Example photo",{exact:true}).count(),0);
+  await simulator.getByRole("button",{name:"View round",exact:true}).click();
   await simulator.getByRole("button",{name:"Cancel session",exact:true}).click();
   const dialog = page.getByRole("dialog", {name:"Review cancellation"});
   await dialog.getByRole("button",{name:"Cancel",exact:true}).click();
