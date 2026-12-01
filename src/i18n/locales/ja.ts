@@ -1115,6 +1115,7 @@ export const ja: Record<TranslationKey, string> = {
   "ready.intentHostRound": "ラウンドを主催する",
   "ready.intentImproveSwing": "スイングを上達させる",
 
+  "home.refreshingCommunity": "コミュニティを更新中…",
   "home.completeProfile": "プロフィールを完成させましょう",
   "home.optionalPreferencesRemaining": "任意：好きなプレースタイルを選べます。",
   "home.updatePreferences": "設定を更新",

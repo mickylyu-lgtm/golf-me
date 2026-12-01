@@ -1,4 +1,6 @@
-import { useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Loader2 } from "lucide-react";
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLocation } from "react-router-dom";
 import { SideNav } from "./SideNav";
 import { BottomNav } from "./BottomNav";
@@ -45,6 +47,30 @@ function isChatRoute(pathname: string): boolean {
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { refresh: refreshCommunity } = useRealCommunity();
+  const { t } = useLocale();
+  const [manualRefresh, setManualRefresh] = useState(false);
+  const manualRequest = useRef<Promise<void> | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const refreshHome = useCallback(() => {
+    if (manualRequest.current) return;
+    const request = refreshCommunity();
+    if (!request) return;
+    setManualRefresh(true);
+    const settled = Promise.allSettled([request, new Promise<void>((resolve) => window.setTimeout(resolve, 400))]);
+    const tracking = settled.then(() => {
+      manualRequest.current = null;
+      if (mounted.current) setManualRefresh(false);
+    });
+    manualRequest.current = tracking;
+  }, [refreshCommunity]);
+  const onHomePress = useCallback(() => {
+    if (pathname === "/") window.scrollTo({ top: 0, behavior: "instant" });
+    refreshHome();
+  }, [pathname, refreshHome]);
   const twoPaneChatFits = useIsDesktop(TWO_PANE_CHAT_MIN_WIDTH);
   // Only the 5 root tabs get the swipeable carousel — everything else
   // (Golf Call detail, a golfer's profile, chat, forms, settings...) stays
@@ -56,8 +82,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // list <-> conversation slide doesn't apply there.
   const desktopChat = twoPaneChatFits && isChatRoute(pathname);
   const contentRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
-  useHomePullRefresh(mainRef, pathname === "/", refreshCommunity);
+  const homeSurface = useRef<HTMLDivElement>(null);
+  useHomePullRefresh(homeSurface, pathname === "/", refreshHome);
   useChatRouteMotion(contentRef);
 
   return (
@@ -66,10 +92,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       <NotificationRouteClearer />
       <FoundingRevealHost />
       <CaddieDoneHaptic />
-      <SideNav onHomePress={refreshCommunity} />
-      <div className="flex min-h-screen flex-col sm:pl-20 lg:pl-60">
+      <SideNav onHomePress={onHomePress} />
+      <div ref={homeSurface} className="flex min-h-screen flex-col sm:pl-20 lg:pl-60">
         <TopBar />
-        <main ref={mainRef} className="flex flex-1 flex-col pb-24 sm:pb-10">
+        <main className="flex flex-1 flex-col pb-24 sm:pb-10">
+          {pathname === "/" && manualRefresh && (
+            <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+4rem)] z-30 flex justify-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-fairway-100 bg-page px-3 py-1.5 text-xs font-semibold text-fairway-700 shadow-sm">
+                <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+                {t("home.refreshingCommunity")}
+              </span>
+            </div>
+          )}
           <SuspensionBanner />
           {/* Main tabs only: never above a chat thread or a form. */}
           {isRootTab && <WhatsNewBanner />}
@@ -96,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
-      <BottomNav onHomePress={refreshCommunity} />
+      <BottomNav onHomePress={onHomePress} />
     </div>
   );
 }

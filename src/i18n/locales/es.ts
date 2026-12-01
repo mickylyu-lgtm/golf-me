@@ -1115,6 +1115,7 @@ export const es: Record<TranslationKey, string> = {
   "ready.intentHostRound": "Organizar una ronda",
   "ready.intentImproveSwing": "Mejorar mi swing",
 
+  "home.refreshingCommunity": "Actualizando la comunidad…",
   "home.completeProfile": "Completa tu perfil",
   "home.optionalPreferencesRemaining": "Opcional: elige cómo te gusta jugar.",
   "home.updatePreferences": "Actualizar Preferencias",

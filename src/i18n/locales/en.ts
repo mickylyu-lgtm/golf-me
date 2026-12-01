@@ -1135,6 +1135,7 @@ export const en = {
   "ready.intentImproveSwing": "Improve my swing",
 
   // New-user Home nudge
+  "home.refreshingCommunity": "Refreshing Community…",
   "home.completeProfile": "Complete your profile",
   "home.optionalPreferencesRemaining": "Optional — choose how you like to play.",
   "home.updatePreferences": "Update Preferences",

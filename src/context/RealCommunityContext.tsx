@@ -73,8 +73,9 @@ interface RealCommunityContextValue {
   refreshFailed: boolean;
   /** Re-runs the fetch (isLoading is true while it runs). */
   retry: () => Promise<void>;
-  /** Silently refresh the current account’s feed without replacing displayed posts. */
-  refresh: () => void;
+  /** Refresh the current account’s feed while keeping existing posts visible.
+   * No request for demo/signed-out sessions. */
+  refresh: () => Promise<void> | undefined;
   hasMorePosts: boolean;
   isPaging: boolean;
   pageError: boolean;
@@ -232,7 +233,7 @@ export function RealCommunityProvider({ children }: { children: ReactNode }) {
   }, [coalescer]);
 
   const refresh = useCallback(() => {
-    if (!isDemo && selfId) void refetch();
+    return !isDemo && selfId ? refetch() : undefined;
   }, [isDemo, selfId, refetch]);
 
   const watchPost = useCallback(async (id: string | null) => {

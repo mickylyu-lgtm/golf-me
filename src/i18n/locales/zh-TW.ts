@@ -1115,6 +1115,7 @@ export const zhTW: Record<TranslationKey, string> = {
   "ready.intentHostRound": "發起一場球局",
   "ready.intentImproveSwing": "提升我的揮桿",
 
+  "home.refreshingCommunity": "正在重新整理社群…",
   "home.completeProfile": "完善你的資料",
   "home.optionalPreferencesRemaining": "選填：選擇你喜歡的打球方式。",
   "home.updatePreferences": "更新偏好",

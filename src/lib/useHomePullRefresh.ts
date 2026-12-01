@@ -1,12 +1,12 @@
 import { useEffect, type RefObject } from "react";
 import { isPageScrollLocked } from "./scrollLock";
 
-const DIRECTION_SLOP = 8;
-const REFRESH_DISTANCE = 72;
+const DIRECTION_SLOP = 6;
+const REFRESH_DISTANCE = 60;
 
 function blockedTarget(target: EventTarget | null, region: HTMLElement): boolean {
   if (!(target instanceof Element)) return true;
-  if (target.closest("input, textarea, select, [contenteditable], video, [role=dialog], [role=slider]")) return true;
+  if (target.closest("input, textarea, select, [contenteditable], video[controls], [role=dialog], [role=slider]")) return true;
   for (let el: Element | null = target; el && el !== region; el = el.parentElement) {
     if (el.scrollHeight > el.clientHeight + 1 && /^(auto|scroll)$/.test(getComputedStyle(el).overflowY)) return true;
   }
@@ -43,7 +43,9 @@ export function useHomePullRefresh(
       const dy = t.clientY - start.y;
       if (!start.claimed) {
         if (dx < DIRECTION_SLOP && Math.abs(dy) < DIRECTION_SLOP) return;
-        if (dy <= dx * 1.5 || !e.cancelable) { clear(); return; }
+        if (dy <= dx * 1.5) { clear(); return; }
+        // WebKit can own the overscroll and deliver a non-cancelable move.
+        // It is still a valid pull if it ends at the top past the threshold.
         start.claimed = true;
       }
       if (e.cancelable) e.preventDefault();

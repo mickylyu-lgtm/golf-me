@@ -1,3 +1,7 @@
+## December 1: make Home refresh visible on iPhone (local candidate)
+
+Tapping Home while already there scrolls to the top and refreshes Community in place. Pulling down at the top now includes the header and tolerates a non-cancelable WebKit overscroll event without interrupting horizontal tab gestures. Home shows a localized loading indicator for manual refreshes, keeps existing posts visible, and retains the feed's existing retry state on failure. No native build, schema, or data changes. Verified with the full project check (1,853 tests) and mocked mobile Chromium/WebKit through a real Home tap and synthetic pull events, including failure and return from Play. Physical iPhone verification is still pending. Next: approval to push this candidate, then verify the deployment.
+
 ## December 1: refresh the Community feed without reopening GolfMe
 
 The mobile and desktop Home controls refresh the signed-in Community feed both when returning from another tab and when already on Home. On Home, a downward pull from the top also refreshes Community; ordinary scrolling, short drags and horizontal tab swipes do not. Existing content stays visible and demo accounts do not fetch. Uses the existing coalesced feed refresh; no schema, data, or native changes.

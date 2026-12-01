@@ -38,7 +38,10 @@ export function SideNav({ onHomePress }: { onHomePress: () => void }) {
               data-tutorial-id={NAV_TUTORIAL_ID_BY_PATH[path]}
               aria-label={caddieAriaLabel}
               onClick={(e) => {
-                if (path === "/" && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) onHomePress();
+                if (path === "/" && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
+                  if (pathname === "/") e.preventDefault(); // Refresh in place; don't add a Home history entry.
+                  onHomePress();
+                }
                 if (isCaddie && caddieUnseen) {
                   e.preventDefault();
                   markNotificationRead(caddieUnseen.id);

@@ -353,7 +353,10 @@ export function BottomNav({ onHomePress }: { onHomePress: () => void }) {
             data-haptic="selection"
             aria-label={caddieAriaLabel}
             onClick={(e) => {
-              if (path === "/" && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) onHomePress();
+              if (path === "/" && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
+                if (location.pathname === "/") e.preventDefault(); // Refresh in place; don't add a Home history entry.
+                onHomePress();
+              }
               // Same shortcut a drag-release onto Caddie also applies (see
               // commit() above) -- kept in both places rather than only
               // here, since this handler covers the plain-tap path and
