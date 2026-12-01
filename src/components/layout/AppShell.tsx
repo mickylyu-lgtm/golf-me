@@ -14,6 +14,7 @@ import { WhatsNewBanner } from "./WhatsNewBanner";
 import { MOBILE_NAV_ITEMS } from "../../lib/nav";
 import { useChatRouteMotion } from "../../lib/useChatRouteMotion";
 import { useIsDesktop } from "../../lib/useIsDesktop";
+import { useRealCommunity } from "../../context/RealCommunityContext";
 
 const ROOT_PATHS = new Set<string>(MOBILE_NAV_ITEMS.map((item) => item.path));
 
@@ -42,6 +43,7 @@ function isChatRoute(pathname: string): boolean {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
+  const { refresh: refreshCommunity } = useRealCommunity();
   const twoPaneChatFits = useIsDesktop(TWO_PANE_CHAT_MIN_WIDTH);
   // Only the 5 root tabs get the swipeable carousel — everything else
   // (Golf Call detail, a golfer's profile, chat, forms, settings...) stays
@@ -61,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <NotificationRouteClearer />
       <FoundingRevealHost />
       <CaddieDoneHaptic />
-      <SideNav />
+      <SideNav onHomePress={refreshCommunity} />
       <div className="flex min-h-screen flex-col sm:pl-20 lg:pl-60">
         <TopBar />
         <main className="flex flex-1 flex-col pb-24 sm:pb-10">
@@ -91,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
-      <BottomNav />
+      <BottomNav onHomePress={refreshCommunity} />
     </div>
   );
 }

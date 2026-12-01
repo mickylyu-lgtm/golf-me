@@ -73,6 +73,8 @@ interface RealCommunityContextValue {
   refreshFailed: boolean;
   /** Re-runs the fetch (isLoading is true while it runs). */
   retry: () => Promise<void>;
+  /** Silently refresh the current account’s feed without replacing displayed posts. */
+  refresh: () => void;
   hasMorePosts: boolean;
   isPaging: boolean;
   pageError: boolean;
@@ -228,6 +230,10 @@ export function RealCommunityProvider({ children }: { children: ReactNode }) {
     try { await coalescer.request(); }
     finally { if (guard.current.finishRefresh(ticket)) setIsPaging(false); }
   }, [coalescer]);
+
+  const refresh = useCallback(() => {
+    if (!isDemo && selfId) void refetch();
+  }, [isDemo, selfId, refetch]);
 
   const watchPost = useCallback(async (id: string | null) => {
     const previous = requestedPostId.current;
@@ -665,6 +671,7 @@ export function RealCommunityProvider({ children }: { children: ReactNode }) {
     loadError: !isDemo && isFirstLoadError(loadStatus),
     refreshFailed: !isDemo && isRefreshError(loadStatus),
     retry,
+    refresh,
     profilesById: dataOwner === selfId ? profilesById : new Map(),
     hasMorePosts: !isDemo && dataOwner === selfId && hasMorePosts,
     isPaging,

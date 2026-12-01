@@ -8,7 +8,7 @@ import { useData } from "../../context/DataContext";
 import { useCaddieNavStatus } from "../../lib/useCaddieNavStatus";
 import { CaddieNavStatusIcon } from "./CaddieNavStatusIcon";
 
-export function SideNav() {
+export function SideNav({ onHomePress }: { onHomePress: () => void }) {
   const { t } = useLocale();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -38,6 +38,7 @@ export function SideNav() {
               data-tutorial-id={NAV_TUTORIAL_ID_BY_PATH[path]}
               aria-label={caddieAriaLabel}
               onClick={(e) => {
+                if (path === "/" && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) onHomePress();
                 if (isCaddie && caddieUnseen) {
                   e.preventDefault();
                   markNotificationRead(caddieUnseen.id);

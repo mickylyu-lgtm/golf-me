@@ -1,3 +1,7 @@
+## December 1: refresh Community when Home is pressed
+
+The mobile and desktop Home controls refresh the signed-in Community feed both when returning from another tab and when already on Home. Existing content stays visible and demo accounts do not fetch. Uses the existing coalesced feed refresh; no schema, data, or native changes.
+
 ## November 30: optional simulator bay price (tested locally; not deployed)
 
 The host can enter an optional estimate of the total bay cost in the venue's currency. The round card shows that total and the approximate per-golfer split if the group fills, including the host. GolfMe does not take payment or verify prices. Existing unpriced rounds are unchanged.

@@ -44,7 +44,7 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
-export function BottomNav() {
+export function BottomNav({ onHomePress }: { onHomePress: () => void }) {
   const { t } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
@@ -353,6 +353,7 @@ export function BottomNav() {
             data-haptic="selection"
             aria-label={caddieAriaLabel}
             onClick={(e) => {
+              if (path === "/" && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) onHomePress();
               // Same shortcut a drag-release onto Caddie also applies (see
               // commit() above) -- kept in both places rather than only
               // here, since this handler covers the plain-tap path and
