@@ -1,6 +1,6 @@
-## December 1: refresh Community when Home is pressed
+## December 1: refresh the Community feed without reopening GolfMe
 
-The mobile and desktop Home controls refresh the signed-in Community feed both when returning from another tab and when already on Home. Existing content stays visible and demo accounts do not fetch. Uses the existing coalesced feed refresh; no schema, data, or native changes.
+The mobile and desktop Home controls refresh the signed-in Community feed both when returning from another tab and when already on Home. On Home, a downward pull from the top also refreshes Community; ordinary scrolling, short drags and horizontal tab swipes do not. Existing content stays visible and demo accounts do not fetch. Uses the existing coalesced feed refresh; no schema, data, or native changes.
 
 ## November 30: optional simulator bay price (tested locally; not deployed)
 

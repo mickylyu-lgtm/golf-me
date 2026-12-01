@@ -15,6 +15,7 @@ import { MOBILE_NAV_ITEMS } from "../../lib/nav";
 import { useChatRouteMotion } from "../../lib/useChatRouteMotion";
 import { useIsDesktop } from "../../lib/useIsDesktop";
 import { useRealCommunity } from "../../context/RealCommunityContext";
+import { useHomePullRefresh } from "../../lib/useHomePullRefresh";
 
 const ROOT_PATHS = new Set<string>(MOBILE_NAV_ITEMS.map((item) => item.path));
 
@@ -55,6 +56,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // list <-> conversation slide doesn't apply there.
   const desktopChat = twoPaneChatFits && isChatRoute(pathname);
   const contentRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  useHomePullRefresh(mainRef, pathname === "/", refreshCommunity);
   useChatRouteMotion(contentRef);
 
   return (
@@ -66,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SideNav onHomePress={refreshCommunity} />
       <div className="flex min-h-screen flex-col sm:pl-20 lg:pl-60">
         <TopBar />
-        <main className="flex flex-1 flex-col pb-24 sm:pb-10">
+        <main ref={mainRef} className="flex flex-1 flex-col pb-24 sm:pb-10">
           <SuspensionBanner />
           {/* Main tabs only: never above a chat thread or a form. */}
           {isRootTab && <WhatsNewBanner />}
