@@ -1,3 +1,9 @@
+## December 2: worldwide open simulator rounds
+
+Play → Rounds lists upcoming joinable simulator sessions from all supported markets, even if the viewer's city has no venues. The viewer's market sorts first among simulator cards. Host and joined rounds stay visible to their owners/members, including full sessions; existing eligibility and block rules remain. Simulator venue search, the separate local Simulators tab, course rounds and Auto-Match are unchanged.
+
+Release order: approve and apply the additive read-only worldwide listing migration, then publish the web client and verify Play with a signed-in account in another region. No native build or change to booking permissions.
+
 ## December 1: make Home refresh visible on iPhone (local candidate)
 
 Tapping Home while already there scrolls to the top and refreshes Community in place. Pulling down at the top now includes the header and tolerates a non-cancelable WebKit overscroll event without interrupting horizontal tab gestures. Home shows a localized loading indicator for manual refreshes, keeps existing posts visible, and retains the feed's existing retry state on failure. No native build, schema, or data changes. Verified with the full project check (1,853 tests) and mocked mobile Chromium/WebKit through a real Home tap and synthetic pull events, including failure and return from Play. Physical iPhone verification is still pending. Next: approval to push this candidate, then verify the deployment.

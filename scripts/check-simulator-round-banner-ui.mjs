@@ -26,8 +26,8 @@ const server = await createServer({
             starts_at: args.starts_at, capacity: args.capacity, duration_minutes: args.duration_minutes, bay_total_minor:args.bay_total_minor,
           };
           result.data = liveFixture.round.id;
-        } else if (name === "list_simulator_sessions" || name === "list_simulator_sessions_with_price") {
-          result.data = liveFixture.round && (args.city === "nyc" || (name === "list_simulator_sessions_with_price" && args.city === null && role === "host")) ? [{
+        } else if (name === "list_simulator_sessions" || name === "list_simulator_sessions_with_price" || name === "list_open_simulator_rounds") {
+          result.data = liveFixture.round && (name === "list_open_simulator_rounds" || args.city === "nyc" || (name === "list_simulator_sessions_with_price" && args.city === null && role === "host")) ? [{
             ...liveFixture.round, occupied: liveFixture.joined ? 2 : 1,
             is_host: role === "host", joined: role === "host" || liveFixture.joined,
             own_recovery_label: role === "host" || liveFixture.joined ? "blue-1" : null,
@@ -60,6 +60,11 @@ const fixtureApi = createSimulatorSessions(async (name, args) => {
     window.__simulatorCancelled = args.session_id;
     return { data: null, error: null };
   }
+  if (name === "list_open_simulator_rounds") return {data:[false,true].filter(h => !h || window.__simulatorCancelled !== "11223344-1111-4111-8111-111122223333").map(h => ({
+    id: h ? "11223344-1111-4111-8111-111122223333" : "11223344-1111-4111-8111-111122223334",
+    venue_id: h ? "golfzon-admiralty" : "five-iron-long-island-city", starts_at: new Date(Date.now()+3*86400000).toISOString(),
+    duration_minutes:90,capacity:4,occupied:2,joined:h&&hostFixture,is_host:h&&hostFixture,
+  })),error:null};
   if (!["list_simulator_sessions", "list_simulator_sessions_with_price"].includes(name)) throw new Error("Unexpected fixture RPC " + name);
   if(!args.city && !(name==="list_simulator_sessions_with_price" && hostFixture)) return {data:[],error:null};
   if (args.city && !["hk","nyc"].includes(args.city)) return {data:[],error:null};
@@ -119,7 +124,7 @@ try {
     await page.goto(base + "/find?tab=" + (query ? "rounds" : "simulators") + "&loc=" + encodeURIComponent(loc) + query);
     const noticeClose=page.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
     if (await noticeClose.isVisible()) await noticeClose.click();
-    const card=page.locator("article[data-session-id]");
+    const card=page.locator("article[data-session-id]").filter({has:page.getByRole("heading",{name:heading,exact:true})});
     await card.getByRole("heading",{name:heading,exact:true}).waitFor();
     await card.getByRole("link",{name:"View round",exact:true}).waitFor();
     assert.equal(await card.locator("img").count(),0);
@@ -143,7 +148,7 @@ try {
   await course.waitFor();
   assert.equal(await simulator.evaluate((card) => card.previousElementSibling?.textContent.includes("Skyway Golf Course")), true);
   assert.equal(await hosted.getByRole("heading", {name:"Rounds you're hosting"}).count(),1);
-  assert.equal(await page.getByText("Five Iron Golf · Long Island City", {exact:true}).count(),0);
+  await page.getByText("Five Iron Golf · Long Island City", {exact:true}).waitFor();
   await hosted.getByText("Tomorrow · 11:00 AM",{exact:true}).waitFor();
   await hosted.getByText("Course",{exact:true}).waitFor();
   await hosted.locator('img[src="/courses/skyway-round-photo.webp"]').waitFor();
@@ -216,13 +221,13 @@ try {
   await round(host).getByRole("link",{name:"View round",exact:true}).click();
   await host.waitForURL("**/golf-calls/simulator/nyc/*");
   await round(host).getByRole("button",{name:"Cancel session",exact:true}).waitFor();
-  const guestListsHk = guest.waitForResponse(r=>r.url().endsWith("/__simulator-round-test") && r.request().postDataJSON()?.args?.city==="hk");
+  for (const area of ["Hong Kong", "Reykjavik", "New York"]) {
+    await guest.goto(base + "/find?tab=rounds&loc=" + encodeURIComponent(area) + "&simFixtureRole=guest");
+    const guestNotice=guest.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
+    if (await guestNotice.isVisible()) await guestNotice.click();
+    await round(guest).getByRole("heading",{name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
+  }
   await guest.goto(base + "/find?tab=rounds&loc=Hong+Kong&simFixtureRole=guest");
-  const guestNotice=guest.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
-  if (await guestNotice.isVisible()) await guestNotice.click();
-  await guestListsHk;
-  assert.equal(await round(guest).count(),0,"other cities should not show the NYC guest round");
-  await guest.goto(base + "/find?tab=rounds&loc=New+York&simFixtureRole=guest");
   await round(guest).getByRole("heading",{name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
   assert.equal(liveFixture.round.bay_total_minor,10050);
   await round(guest).getByText(/~USD\s*50\.25 each if all 2 spots fill/).waitFor();
@@ -245,7 +250,7 @@ try {
   await round(guest).getByRole("button",{name:"Join session",exact:true}).waitFor();
   assert.equal(liveFixture.joined,false);
   await guestContext.close();
-  console.log("PASS two mobile sessions: host submission, separate guest sees it in Rounds, joins, reloads and leaves; other cities don't show it.");
+  console.log("PASS two mobile sessions: host submission, separate guest sees it in Rounds, joins, reloads and leaves; cross-region and unsupported-city guests can see it.");
   console.log("PASS mobile Play: stock photo and credit hidden, course photo and credit preserved, one hosted list, navigation, filtering and simulator cancellation.");
 } finally {
   await browser?.close();

@@ -67,7 +67,8 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
   );
   const effectiveLoc = useMemo(() => effectiveLocation(currentUser, searchParams), [currentUser, searchParams]);
 
-  const hostedSimulators = useHostedSimulators(hostedApi, simulatorCityForLocation(effectiveLoc.label));
+  const hostedSimulators = useHostedSimulators(hostedApi);
+  const nearbySimulatorCity = simulatorCityForLocation(effectiveLoc.label);
   const removeSimulator = hostedSimulators.remove;
 
   const effectivePrefs = useMemo(() => effectiveNewPreferences(currentUser, searchParams), [currentUser, searchParams]);
@@ -162,7 +163,11 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
       .some((label) => label?.toLowerCase().includes(trimmedQuery));
   });
   const mySimulatorRows = matchingSimulatorRows.filter((row) => row.is_host);
-  const otherSimulatorRows = matchingSimulatorRows.filter((row) => !row.is_host);
+  const simulatorCityByVenue = new Map(simulatorVenues.map((venue) => [venue.id, venue.city]));
+  const otherSimulatorRows = matchingSimulatorRows.filter((row) => !row.is_host).sort((a, b) => {
+    const local = (venueId: string) => Number(nearbySimulatorCity !== undefined && simulatorCityByVenue.get(venueId) === nearbySimulatorCity);
+    return local(b.venue_id) - local(a.venue_id) || Date.parse(a.starts_at) - Date.parse(b.starts_at);
+  });
   const hasHosted = myHosted.length > 0 || mySimulatorRows.length > 0;
   const hostedEntries = [
     ...myHosted.map((call) => ({ kind: "course" as const, time: roundSortTime(call), call })),

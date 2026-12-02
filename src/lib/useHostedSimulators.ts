@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SimulatorCity } from "../data/simulatorVenues";
+
 import type { SimulatorApi } from "./simulatorApiContext";
 import type { SimulatorSession } from "./simulatorSessions";
 
-export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCity | undefined) {
+export function useHostedSimulators(api: SimulatorApi | null) {
   const [snapshot, setSnapshot] = useState<{
     api: SimulatorApi;
-    city: SimulatorCity | undefined;
     rows: SimulatorSession[];
     failed: boolean;
   } | null>(null);
@@ -22,9 +21,8 @@ export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCit
   useEffect(() => {
     if (!api) return;
     let current = true;
-    // One request for hosted rows regardless of market, plus the selected
-    // market's discovery listings. Expanding the catalog adds no fan-out.
-    void Promise.allSettled([api.listHosted(), city ? api.list(city) : Promise.resolve([])]).then((results) => {
+    // Keep the host projection separate so full sessions remain manageable.
+    void Promise.allSettled([api.listHosted(), api.listWorldwide()]).then((results) => {
       if (!current) return;
       const rows = new Map<string, SimulatorSession>();
       let failed = false;
@@ -38,12 +36,12 @@ export function useHostedSimulators(api: SimulatorApi | null, city: SimulatorCit
           if (index !== 0 || row.is_host) rows.set(row.id, row);
         }
       }
-      setSnapshot({ api, city, rows: [...rows.values()], failed });
+      setSnapshot({ api, rows: [...rows.values()], failed });
     });
     return () => { current = false; };
-  }, [api, city, version]);
+  }, [api, version]);
 
-  const own = api && snapshot?.api === api && snapshot.city === city ? snapshot : null;
+  const own = api && snapshot?.api === api ? snapshot : null;
   return {
     rows: own?.rows.filter((row) => removed?.api !== api || !removed.ids.has(row.id)) ?? [],
     loading: api !== null && own === null,

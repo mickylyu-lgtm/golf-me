@@ -121,7 +121,7 @@ export function simulatorClientEnabled(flag: unknown, userId: string | undefined
 export type SimulatorRpcScope = "discovery" | "recovery";
 export function simulatorRpcAllowed(scope: SimulatorRpcScope, name: string): boolean {
  if (scope === "recovery") return ["find_simulator_cleanup","resolve_simulator_cleanup","list_simulator_label_cleanup","resolve_simulator_label_cleanup"].includes(name);
- return ["list_simulator_sessions","list_simulator_sessions_with_price","create_simulator_session","create_simulator_session_with_price","join_simulator_session","leave_simulator_session","cancel_simulator_session","issue_simulator_recovery_receipt"].includes(name);
+ return ["list_simulator_sessions","list_simulator_sessions_with_price","list_open_simulator_rounds","create_simulator_session","create_simulator_session_with_price","join_simulator_session","leave_simulator_session","cancel_simulator_session","issue_simulator_recovery_receipt"].includes(name);
 }
 
 function decodeCleanup(data: unknown): SimulatorCleanup[] {
@@ -163,6 +163,21 @@ export function createSimulatorSessions(rpc:SimulatorRpc, pricing = false) {
    return Array.isArray(rows) && rows.length===0;
   },
   list:(city:SimulatorCity)=>call<SimulatorSession[]>(pricing ? 'list_simulator_sessions_with_price' : 'list_simulator_sessions',{city}),
+  listWorldwide:async()=>{
+   const rows: SimulatorSession[] = [];
+   let cursor: Pick<SimulatorSession, 'id'|'starts_at'> | null = null;
+   for (;;) {
+    const page: SimulatorSession[] = await call<SimulatorSession[]>('list_open_simulator_rounds',{
+     after_start:cursor?.starts_at??null, after_id:cursor?.id??null,
+    });
+    if (!Array.isArray(page) || page.length > 100) throw new Error("simulator_list_invalid");
+    rows.push(...page);
+    if (page.length < 100) return rows;
+    const tail: SimulatorSession = page[99];
+    if (!tail || tail.id === cursor?.id || !uuid.test(tail.id) || !Number.isFinite(Date.parse(tail.starts_at))) throw new Error("simulator_list_invalid");
+    cursor = tail;
+   }
+  },
   listHosted:()=>call<SimulatorSession[]>('list_simulator_sessions_with_price',{city:null}),
   create:(d:SimulatorDraft)=>{
    const input={request_id:d.requestId,venue_id:d.venueId,starts_at:d.startsAt,duration_minutes:d.durationMinutes,capacity:d.capacity,recovery_label:d.recoveryLabel};
