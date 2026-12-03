@@ -1,6 +1,16 @@
 import type { TranslationKey } from "./en.js";
 
 export const ko: Record<TranslationKey, string> = {
+  "instagram.edit": "인스타그램 수정",
+  "instagram.title": "인스타그램",
+  "instagram.handle": "인스타그램 사용자 이름",
+  "instagram.share": "함께 플레이한 골퍼에게 공유",
+  "instagram.help": "라운드 후기에서 참석을 확인한 골퍼만 링크를 볼 수 있습니다.",
+  "instagram.save": "저장",
+  "instagram.remove": "링크 제거",
+  "instagram.invalid": "링크 대신 인스타그램 사용자 이름을 입력하세요.",
+  "instagram.loadFailed": "인스타그램 설정을 불러오지 못했습니다.",
+  "instagram.saveFailed": "인스타그램 설정을 저장하지 못했습니다. 다시 시도해 주세요.",
   "teeRatings.title": "티 레이팅",
   "teeRatings.choose": "티 선택",
   "teeRatings.men": "남자 레이팅",

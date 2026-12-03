@@ -1,3 +1,9 @@
+## December 2: Optional Instagram profile link (local candidate)
+
+The owner can save an Instagram username privately or separately opt in to sharing it. A viewer must have joined a completed round with the owner and have an affirmative attendance review written by that owner. Merely being invited, following, or appearing in a completed roster is insufficient. Blocking in either direction, inactive account status, opt-out, or deletion suppresses subsequent reads. Nothing is added to public profile/search payloads. Simulators do not yet supply attendance reviews, so they cannot establish eligibility.
+
+Next: confirm the attendance-based audience and native-browser behavior, privacy/security-review the additive migration and test against the full staging schema, then request explicit migration/client deployment approval. The profile preview uses synthetic browser data. No production writes or release.
+
 ## December 2: match available simulator and course cards in Play (local candidate)
 
 Available rounds share compact card styling, labels and a bottom-right action. The simulator Join Round action asks for confirmation before using the existing join flow and opening round details. Joined players can still view the round; duration and optional host-estimated split remain visible. The already grouped hosted cards, local Simulators tab and worldwide listing rules are unchanged. Do not publish until the preview is approved.

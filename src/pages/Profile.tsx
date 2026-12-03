@@ -1,3 +1,4 @@
+import { OwnInstagramProfile } from "../components/profile/InstagramProfile";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
@@ -291,6 +292,8 @@ export function Profile() {
           {t("profile.addBio")}
         </button>
       )}
+
+      <OwnInstagramProfile />
 
       <div data-testid="own-profile-stats-grid" className="grid grid-cols-3 gap-2 lg:max-w-2xl">
         <ProfileStatTile value={enrichedUser.reputation.completedRounds} label={t("profileStats.completedRounds")} />

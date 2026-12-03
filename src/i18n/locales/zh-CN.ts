@@ -1,6 +1,16 @@
 import type { TranslationKey } from "./en.js";
 
 export const zhCN: Record<TranslationKey, string> = {
+  "instagram.edit": "编辑 Instagram",
+  "instagram.title": "Instagram",
+  "instagram.handle": "Instagram 用户名",
+  "instagram.share": "分享给一起打过球的球友",
+  "instagram.help": "只有你在赛后评价中确认到场的球友才能看到链接。",
+  "instagram.save": "保存",
+  "instagram.remove": "移除链接",
+  "instagram.invalid": "请输入 Instagram 用户名，而非链接。",
+  "instagram.loadFailed": "无法加载 Instagram 设置。",
+  "instagram.saveFailed": "无法保存 Instagram 设置，请重试。",
   "teeRatings.title": "发球台评级",
   "teeRatings.choose": "选择发球台",
   "teeRatings.men": "男子评级",

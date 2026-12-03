@@ -1,3 +1,4 @@
+import { GolferInstagramProfile } from "../components/profile/InstagramProfile";
 import { useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import {
@@ -230,6 +231,7 @@ export function GolferProfilePage() {
             </p>
           )}
         </div>
+        {!isBlockedEitherWay(golfer.id) && <GolferInstagramProfile owner={golfer.id} />}
         <ProfileMutualSummary profileId={golfer.id} name={golfer.name} />
         <ReputationBadge tier={reputationState?.tierKey ?? null} size="sm" />
         {isCoachReviewer && (

@@ -1,6 +1,16 @@
 import type { TranslationKey } from "./en.js";
 
 export const es: Record<TranslationKey, string> = {
+  "instagram.edit": "Editar Instagram",
+  "instagram.title": "Instagram",
+  "instagram.handle": "Usuario de Instagram",
+  "instagram.share": "Compartir con golfistas con quienes he jugado",
+  "instagram.help": "Solo podrán ver el enlace los golfistas cuya asistencia confirmaste en tu reseña de la ronda.",
+  "instagram.save": "Guardar",
+  "instagram.remove": "Quitar enlace",
+  "instagram.invalid": "Introduce un usuario de Instagram, no un enlace.",
+  "instagram.loadFailed": "No se pudo cargar la configuración de Instagram.",
+  "instagram.saveFailed": "No se pudo guardar la configuración de Instagram. Inténtalo de nuevo.",
   "teeRatings.title": "Valoraciones de tees",
   "teeRatings.choose": "Elige tu tee",
   "teeRatings.men": "Valoración masculina",
