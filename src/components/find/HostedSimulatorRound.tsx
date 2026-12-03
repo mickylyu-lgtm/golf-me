@@ -91,15 +91,14 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
   return (
     <>
       {detail ? <article data-session-id={row.id} className={roundDetailLayoutClass}>
-        {venue?.interiorPhoto && (
-          <figure className="overflow-hidden rounded-2xl border border-slate-200">
-            <img src={venue.interiorPhoto.src} alt={title} width={1080} height={540}
-              className="aspect-[2/1] w-full object-cover" />
-            {venue.interiorPhoto.credit && <figcaption className="px-3 py-1.5 text-right text-xs text-slate-500">
-              {venue.interiorPhoto.credit}
-            </figcaption>}
-          </figure>
-        )}
+        <figure className="overflow-hidden rounded-2xl border border-slate-200">
+          <img src={venue?.interiorPhoto?.src ?? "/simulators/indoor-golf-example-1080.jpg"}
+            alt={venue?.interiorPhoto ? title : t("simulator.examplePhoto")}
+            width={1080} height={720} decoding="async" className="aspect-[2/1] w-full object-cover" />
+          {venue?.interiorPhoto?.credit && <figcaption className="px-3 py-1.5 text-right text-xs text-slate-500">
+            {venue.interiorPhoto.credit}
+          </figcaption>}
+        </figure>
         <header>
           <div className={roundDetailBadgesClass}>
             <Badge tone={full ? "slate" : openSpots === 1 ? "sun" : "fairway"}>

@@ -76,7 +76,7 @@ export const ja: Record<TranslationKey, string> = {
   "simulator.host": "シミュレーターの集まりを主催",
   "simulator.course": "コース",
   "simulator.category": "シミュレーター",
-  "simulator.examplePhoto": "イメージ写真",
+  "simulator.examplePhoto": "屋内ゴルフシミュレーターのイメージ写真",
   "simulator.what": "どちらを主催しますか？",
   "simulator.disclaimer": "仲間を見つけ、打席は施設に直接予約してください。GolfMeは打席の予約や空き状況の確認を行いません。",
   "simulator.loadError": "読み込めませんでした。もう一度お試しください。",

@@ -76,7 +76,7 @@ export const zhCN: Record<TranslationKey, string> = {
   "simulator.host": "发起模拟器活动",
   "simulator.course": "球场",
   "simulator.category": "模拟器",
-  "simulator.examplePhoto": "示例照片",
+  "simulator.examplePhoto": "室内高尔夫模拟器示意照片",
   "simulator.what": "你想发起什么活动？",
   "simulator.disclaimer": "找到球友后，请直接向场馆预订打位。GolfMe 不预订打位，也不核实空位。",
   "simulator.loadError": "无法加载活动，请重试。",

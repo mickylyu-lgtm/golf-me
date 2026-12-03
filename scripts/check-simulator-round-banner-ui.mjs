@@ -206,7 +206,7 @@ try {
   await dialog.getByRole("button",{name:"Cancel session",exact:true}).click();
   await simulator.waitFor({state:"detached"});
   await course.waitFor();
-  assert.deepEqual(exampleRequests,[]);
+  assert.ok(exampleRequests.length>0, "The simulator details load the local interior artwork");
   const host = page;
   const guestContext = await browser.newContext({viewport:{width:390,height:940},locale:"en-US",timezoneId:"America/New_York",isMobile:true,hasTouch:true});
   await guestContext.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
@@ -330,7 +330,14 @@ try {
   await guest.getByText("GolfMe group (2/2)",{exact:true}).waitFor();
   assert.equal(liveFixture.joinCalls,1);
   assert.equal(await round(guest).getByRole("button",{name:"Recovery code",exact:true}).count(),0);
-  assert.equal(await round(guest).locator("figure img").count(),0, "Never substitute a reference photo for an unverified venue");
+  const hero = round(guest).getByRole("img",{name:"Stock photo of an indoor golf simulator bay"});
+  await hero.waitFor();
+  assert.equal(await hero.getAttribute("src"),"/simulators/indoor-golf-example-1080.jpg");
+  await hero.evaluate(img=>img.decode());
+  const heroBox=await hero.boundingBox();
+  const titleBox=await round(guest).getByRole("heading",{level:1}).boundingBox();
+  assert.ok(heroBox.y+heroBox.height<titleBox.y, "Interior artwork sits above the venue title");
+  assert.equal(await round(guest).getByText("Example photo",{exact:true}).count(),0);
   await round(guest).getByText(/Same golf vibe/).waitFor();
   await round(guest).getByText(/Similar handicap/).waitFor();
   await round(guest).getByText("Competitive",{exact:true}).waitFor();
@@ -359,7 +366,7 @@ try {
   assert.equal(liveFixture.joined,false);
   await guestContext.close();
   console.log("PASS two mobile sessions: host submission, separate guest sees it in Rounds, joins, reloads and leaves; cross-region and unsupported-city guests can see it.");
-  console.log("PASS mobile Play: stock photo and credit hidden, course photo and credit preserved, one hosted list, navigation, filtering and simulator cancellation.");
+  console.log("PASS mobile Play: interior artwork only on simulator details, course photo and credit preserved, one hosted list, navigation, filtering and simulator cancellation.");
 } finally {
   await browser?.close();
   await server.close();
