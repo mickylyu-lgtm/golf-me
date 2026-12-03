@@ -13,9 +13,9 @@ export function parseSimulatorBayPrice(raw: string): number | null {
   return minor;
 }
 
-export function simulatorBayPriceParts(totalMinor: number | null | undefined, capacity: number, city: SimulatorCity | undefined, locale: string) {
+export function simulatorBayPriceParts(totalMinor: number | null | undefined, occupied: number, city: SimulatorCity | undefined, locale: string) {
   if (totalMinor == null || !Number.isInteger(totalMinor) || totalMinor < 0 || totalMinor > SIMULATOR_BAY_PRICE_MAX_MINOR ||
-      !city || !Object.hasOwn(simulatorMetro,city) || !Number.isInteger(capacity) || capacity < 2 || capacity > 6) return null;
+      !city || !Object.hasOwn(simulatorMetro,city) || !Number.isInteger(occupied) || occupied < 1 || occupied > 6) return null;
   const formatter = new Intl.NumberFormat(locale, { style:"currency", currency:simulatorCurrency(city), currencyDisplay:"code" });
-  return { total:formatter.format(totalMinor / 100), each:formatter.format(totalMinor / 100 / capacity) };
+  return { total:formatter.format(totalMinor / 100), each:formatter.format(Math.round(totalMinor / occupied) / 100) };
 }

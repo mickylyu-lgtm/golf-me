@@ -71,7 +71,7 @@ export function SimulatorRoundListCard({ row, api, actorId }: { row: SimulatorSe
         <RoundTypeLabel simulator />
         <SimulatorVibeBadge row={row} />
       </div>
-      <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
+      <SimulatorBayPrice totalMinor={row.bay_total_minor} occupied={row.occupied} city={venue?.city} />
       {venue && <SimulatorMatchPanel row={row} venue={venue} />}
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
       <RoundListFooter action={detailPath && (

@@ -19,7 +19,7 @@ export function SimulatorSessionCard({ row, actions }: {
         <h3 className="mt-2 font-bold">{venue ? `${venue.name} · ${venue.area}` : t("simulator.session")}</h3>
         <p>{date.format(new Date(row.starts_at))} · {t("simulator.minutes", { count: row.duration_minutes })}</p>
         <p>{t("simulator.occupancy", { occupied: row.occupied, capacity: row.capacity })}</p>
-          <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
+          <SimulatorBayPrice totalMinor={row.bay_total_minor} occupied={row.occupied} city={venue?.city} />
         {actions}
         {(row.joined || row.is_host) && <SimulatorSessionRecovery row={row} />}
       </div>

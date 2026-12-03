@@ -252,8 +252,7 @@ try {
   await round(guest).getByText("Competitive",{exact:true}).waitFor();
   await round(guest).getByRole("link",{name:/hosted by Jamie Park/i}).waitFor();
   await round(guest).getByText("12 handicap",{exact:true}).waitFor();
-  await round(guest).getByText(/~USD\s*50\.25 each if all 2 spots fill/).waitFor();
-  await round(guest).getByText(/USD\s*100\.50 total/).waitFor();
+  await round(guest).getByText(/~USD\s*100\.50\/person/).waitFor();
   assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
   const simulatorAction = round(guest).getByRole("button",{name:"Join Round",exact:true});
   const courseCard = round(guest).locator("..").getByRole("button").filter({has:guest.getByText("Bethpage Yellow",{exact:true})});
@@ -297,8 +296,36 @@ try {
   await joinDialog.getByRole("button",{name:"Cancel",exact:true}).click();
   await joinDialog.waitFor({state:"hidden"});
   assert.equal(liveFixture.joinCalls,0);
+  const pricePage = await browser.newContext({
+    viewport:{width:390,height:810}, locale:"en-US", timezoneId:"America/New_York",
+    isMobile:true, hasTouch:true, reducedMotion:"no-preference",
+    ...(process.env.SIMULATOR_SPLIT_VIDEO ? {recordVideo:{dir:process.env.SIMULATOR_SPLIT_VIDEO,size:{width:390,height:810}}} : {}),
+  });
+  await pricePage.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
+  const watcher=await pricePage.newPage();
+  await seedAccount(watcher);
+  await watcher.addInitScript(() => {
+    window.splitRolls=0;
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if (this.closest('[aria-live="polite"]') && this.textContent.includes("/person")) window.splitRolls++;
+      return original.apply(this,args);
+    };
+  });
+  await watcher.goto(base + "/golf-calls/simulator/nyc/" + id + "?simFixtureRole=host");
+  await round(watcher).getByText(/~USD\s*100\.50\/person/).waitFor();
+  const priceVideo = watcher.video();
   await simulatorAction.click();
   await joinDialog.getByRole("button",{name:"Confirm Join",exact:true}).click();
+  await round(watcher).getByText(/~USD\s*50\.25\/person/).waitFor({timeout:5000});
+  await round(watcher).getByText("Split 2 ways",{exact:true}).waitFor();
+  assert.equal(await watcher.evaluate(() => window.splitRolls),2, "Old price rolls off and new price rolls in");
+  if (priceVideo) {
+    await watcher.waitForTimeout(600);
+    await watcher.close();
+    await priceVideo.saveAs(process.env.SIMULATOR_SPLIT_VIDEO + "/split.webm");
+  }
+  await pricePage.close();
   await guest.waitForURL("**/golf-calls/simulator/nyc/*");
   await guest.getByText("GolfMe group (2/2)",{exact:true}).waitFor();
   assert.equal(liveFixture.joinCalls,1);

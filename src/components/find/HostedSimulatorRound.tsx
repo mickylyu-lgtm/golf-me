@@ -123,7 +123,7 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             <p className={roundDetailCaptionClass}><Wallet size={12} className="shrink-0" aria-hidden />{t("golfCallDetail.estimatedPrice")}</p>
             <div className="mt-1">
               {row.bay_total_minor != null && venue
-                ? <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue.city} />
+                ? <SimulatorBayPrice totalMinor={row.bay_total_minor} occupied={row.occupied} city={venue.city} />
                 : <p className="font-bold text-slate-800">{t("golfCallDetail.priceNotProvided")}</p>}
             </div>
           </section>
@@ -168,7 +168,7 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             <p className="font-bold text-fairway-800">{t("simulator.occupancy",{occupied,capacity:row.capacity})}</p>
             <p className="font-semibold text-slate-700">{t("simulator.minutes",{count:row.duration_minutes})}</p>
           </div>
-          <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
+          <SimulatorBayPrice totalMinor={row.bay_total_minor} occupied={row.occupied} city={venue?.city} />
           <SimulatorRoundHost row={row} />
           {venue && <SimulatorMatchPanel row={row} venue={venue} />}
           {venue && <Link className={roundPreviewActionClass} to={`/golf-calls/simulator/${venue.city}/${encodeURIComponent(row.id)}`}>

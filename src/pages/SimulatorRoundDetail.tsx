@@ -26,13 +26,39 @@ export function SimulatorRoundDetail() {
   useEffect(() => {
     if (!api || !id || !validCity) return;
     let active = true;
-    void api.list(validCity).then((rows) => {
-      if (active) setResult({ api, id, city: validCity, row: rows.find((row) => row.id === id) });
-    }).catch((error: unknown) => {
-      const unavailable = error instanceof Error && ["simulator_unavailable", "authentication_required"].includes(error.message);
-      if (active) setResult({ api, id, city: validCity, failed: !unavailable });
-    });
-    return () => { active = false; };
+    let loading = false;
+    let timer: number | undefined;
+    const refresh = async (initial = false) => {
+      if (!active || loading || (!initial && document.hidden)) return;
+      loading = true;
+      try {
+        const rows = await api.list(validCity);
+        if (active) setResult({ api, id, city: validCity, row: rows.find((row) => row.id === id) });
+      } catch (error) {
+        if (!active) return;
+        const unavailable = error instanceof Error && ["simulator_unavailable", "authentication_required"].includes(error.message);
+        // Don't bounce the whole page for a transient refresh failure.
+        if (initial || unavailable) setResult({ api, id, city: validCity, failed: !unavailable });
+      } finally {
+        loading = false;
+      }
+    };
+    const startPolling = () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+      if (!document.hidden) {
+        void refresh();
+        timer = window.setInterval(() => void refresh(), 2500);
+      }
+    };
+    void refresh(true);
+    startPolling();
+    document.addEventListener("visibilitychange", startPolling);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", startPolling);
+    };
   }, [api, id, request, validCity]);
 
   return (

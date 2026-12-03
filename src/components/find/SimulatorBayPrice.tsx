@@ -1,17 +1,48 @@
+import { useLayoutEffect, useRef } from "react";
 import { simulatorBayPriceParts } from "../../lib/simulatorPrice";
 import type { SimulatorCity } from "../../data/simulatorVenues";
 import { useLocale } from "../../i18n/LocaleContext";
 
-export function SimulatorBayPrice({ totalMinor, capacity, city }: {
+export function SimulatorBayPrice({ totalMinor, occupied, city }: {
   totalMinor?: number | null;
-  capacity: number;
+  occupied: number;
   city?: SimulatorCity;
 }) {
   const { t, locale } = useLocale();
-  const price = simulatorBayPriceParts(totalMinor, capacity, city, locale);
+  const price = simulatorBayPriceParts(totalMinor, occupied, city, locale);
+  const label = price ? t("simulator.priceEach", { price: price.each }) : "";
+  const value = useRef<HTMLSpanElement>(null);
+  const outgoing = useRef<HTMLSpanElement>(null);
+  const previous = useRef({label, occupied, totalMinor, city, locale});
+  useLayoutEffect(() => {
+    const prior = previous.current;
+    previous.current = {label, occupied, totalMinor, city, locale};
+    const ghost = outgoing.current;
+    if (!value.current || !ghost || typeof value.current.animate !== "function" || !label || !prior.label || prior.label===label ||
+        occupied===prior.occupied || totalMinor!==prior.totalMinor ||
+        city!==prior.city || locale!==prior.locale ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const direction = occupied>prior.occupied ? 1 : -1;
+    const options = {duration:280,easing:"cubic-bezier(.2,.75,.25,1)"};
+    ghost.textContent = prior.label;
+    const old = ghost.animate([
+      {transform:"translateY(0)", opacity:1},
+      {transform:"translateY("+(direction * 100)+"%)", opacity:0},
+    ],options);
+    const roll = value.current.animate([
+      {transform:"translateY("+(-direction * 100)+"%)", opacity:0},
+      {transform:"translateY(0)", opacity:1},
+    ],options);
+    const clear = () => { ghost.textContent = ""; };
+    old.onfinish = clear;
+    return () => { old.cancel(); roll.cancel(); clear(); };
+  }, [label, occupied, totalMinor, city, locale]);
   if (!price) return null;
-  return <div className="space-y-0.5 text-xs text-slate-600">
-    <p className="font-bold text-fairway-800">{t("simulator.priceEach", { price:price.each, count:capacity })}</p>
-    <p>{t("simulator.priceTotal", { price:price.total })}</p>
+  return <div aria-live="polite" aria-atomic="true" className="space-y-0.5 text-xs text-slate-600">
+    <p className="relative overflow-hidden font-bold text-fairway-800 tabular-nums">
+      <span ref={value} className="inline-block">{label}</span>
+      <span ref={outgoing} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 opacity-0" />
+    </p>
+    {occupied>1 && <p>{t("simulator.priceSplit", { count:occupied })}</p>}
   </div>;
 }
