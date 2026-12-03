@@ -98,6 +98,7 @@ export const zhCN: Record<TranslationKey, string> = {
   "simulator.size": "总人数（包括你）",
   "simulator.golfers": "{count} 位球友",
   "simulator.ack": "我可以参加，并了解打位需另行预订。",
+  "simulator.hostProfileNotice": "如果你的个人资料可被发现，它将显示在这场球局中。",
   "simulator.saving": "保存中…",
   "simulator.post": "发布模拟器活动",
   "simulator.refresh": "刷新活动",

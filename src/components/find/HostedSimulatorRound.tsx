@@ -1,3 +1,4 @@
+import { SimulatorMatchPanel, SimulatorRoundHost, SimulatorVibeBadge } from "./SimulatorRoundMeta";
 import { roundDetailBadgesClass, roundDetailCaptionClass, roundDetailGroupHeadingClass, roundDetailInfoGridClass, roundDetailLayoutClass, roundDetailPanelClass } from "../golfcall/RoundDetailStyle";
 import { Badge } from "../ui/Badge";
 import { SimulatorBayPrice } from "./SimulatorBayPrice";
@@ -102,6 +103,7 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
           <h1 className="mb-1 break-words text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
           {address}
         </header>
+        {venue && <SimulatorMatchPanel row={row} venue={venue} detail />}
         <div className={roundDetailInfoGridClass}>
           <section className={roundDetailPanelClass}>
             <p className={roundDetailCaptionClass}><CalendarDays size={12} className="shrink-0" aria-hidden />{t("golfCallDetail.when")}</p>
@@ -126,10 +128,12 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             {t("simulator.venue")}<ExternalLink size={13} aria-hidden />
           </a>}
         </section>
+        {row.vibe && <div className={roundDetailBadgesClass}><SimulatorVibeBadge row={row} /></div>}
         <section>
           <h2 className={roundDetailGroupHeadingClass}><Users size={15} className="text-slate-400" aria-hidden />{t("golfCallDetail.foursome", {joined:occupied,total:row.capacity})}</h2>
-          {(row.is_host || joined) && <p className="rounded-xl border border-slate-100 bg-white p-3 text-sm font-semibold text-slate-800">
-            {t(row.is_host ? "golfCallCard.hostedByYou" : "golfCallCard.youreIn")}
+          <SimulatorRoundHost row={row} detail />
+          {!row.is_host && joined && <p className="rounded-xl border border-slate-100 bg-white p-3 text-sm font-semibold text-slate-800">
+            {t("golfCallCard.youreIn")}
           </p>}
         </section>
         {failed && <p role="alert" className="text-sm text-red-700">{t("simulator.retry")}</p>}
@@ -149,6 +153,7 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={roundPreviewDateClass}>{day} · {time}</span>
             <RoundTypeLabel simulator />
+            <SimulatorVibeBadge row={row} />
           </div>
           <h3 className={roundPreviewTitleClass}>{title}</h3>
           {address}
@@ -157,7 +162,8 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             <p className="font-semibold text-slate-700">{t("simulator.minutes",{count:row.duration_minutes})}</p>
           </div>
           <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
-          {row.is_host && <p className="text-xs text-slate-500">{t("golfCallCard.hostedByYou")}</p>}
+          <SimulatorRoundHost row={row} />
+          {venue && <SimulatorMatchPanel row={row} venue={venue} />}
           {venue && <Link className={roundPreviewActionClass} to={`/golf-calls/simulator/${venue.city}/${encodeURIComponent(row.id)}`}>
             <ViewRoundText />
           </Link>}

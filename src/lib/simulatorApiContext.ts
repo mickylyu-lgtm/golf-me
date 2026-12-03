@@ -21,7 +21,7 @@ export function useSimulatorApi(scope: SimulatorRpcScope = "discovery") {
       const { data, error } = await supabase.auth.getSession();
       if (error || data.session?.user.id !== userId) return { data: null, error: { message: "simulator_unavailable" } };
       return await supabase.rpc(name, args).setHeader("Authorization", "Bearer " + data.session.access_token);
-    }, scope === "discovery");
+    }, scope === "discovery", scope === "discovery");
   }, [enabled, injected, scope, userId]);
 }
 

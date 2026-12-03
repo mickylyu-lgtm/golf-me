@@ -98,6 +98,7 @@ export const ja: Record<TranslationKey, string> = {
   "simulator.size": "合計人数（あなたを含む）",
   "simulator.golfers": "ゴルファー{count}人",
   "simulator.ack": "参加可能で、打席の予約が別途必要なことを理解しています。",
+  "simulator.hostProfileNotice": "プロフィールを公開している場合、このラウンドに表示されます。",
   "simulator.saving": "保存中…",
   "simulator.post": "シミュレーターの集まりを投稿",
   "simulator.refresh": "更新",

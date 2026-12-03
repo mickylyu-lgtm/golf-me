@@ -98,6 +98,7 @@ export const zhTW: Record<TranslationKey, string> = {
   "simulator.size": "總人數（包括你）",
   "simulator.golfers": "{count} 位球友",
   "simulator.ack": "我可以參加，並了解打位需另行預訂。",
+  "simulator.hostProfileNotice": "如果你的個人檔案可被搜尋，將會顯示在這場球局中。",
   "simulator.saving": "儲存中…",
   "simulator.post": "發佈模擬器活動",
   "simulator.refresh": "重新整理活動",

@@ -20,7 +20,7 @@ let createAttempts=0;
 if (flow) Object.assign(records[0],{is_host:false,joined:false});
 const root = document.getElementById("root")!;
 const api = createSimulatorSessions(async (name, args) => {
-  if(flow && name==="create_simulator_session"){
+  if(flow && name==="create_simulator_round_v2"){
     if(args.recovery_label==="blue-1")return {data:null,error:{message:"recovery_label_in_use"}};
     if(args.recovery_label!=="blue-2") throw Error("Incorrect automatic host label");
     createAttempts++;

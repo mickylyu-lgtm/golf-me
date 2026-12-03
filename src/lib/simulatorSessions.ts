@@ -1,6 +1,8 @@
 import type { SimulatorCity } from '../data/simulatorVenues';
-export type SimulatorSession = { id:string; venue_id:string; starts_at:string; duration_minutes:number; capacity:number; occupied:number; joined:boolean; is_host:boolean; own_recovery_label?:SimulatorRecoveryLabel|null; bay_total_minor?:number|null };
-export type SimulatorDraft = { requestId:string; venueId:string; startsAt:string; durationMinutes:60|90|120; capacity:2|3|4|5|6; recoveryLabel:SimulatorRecoveryLabel; bayTotalMinor?:number|null };
+import type { GolfVibe } from '../types';
+export type SimulatorRoundHost = {id:string; name:string; avatar_color:string|null; avatar_initials:string|null; photo_url:string|null; handicap:number|null};
+export type SimulatorSession = { id:string; venue_id:string; starts_at:string; duration_minutes:number; capacity:number; occupied:number; joined:boolean; is_host:boolean; own_recovery_label?:SimulatorRecoveryLabel|null; bay_total_minor?:number|null; vibe?:GolfVibe|null; host?:SimulatorRoundHost|null };
+export type SimulatorDraft = { requestId:string; venueId:string; startsAt:string; durationMinutes:60|90|120; capacity:2|3|4|5|6; recoveryLabel:SimulatorRecoveryLabel; bayTotalMinor?:number|null; vibe?:GolfVibe };
 export type SimulatorRpc = (name:string, args:Record<string, unknown>)=>Promise<{data:unknown;error:{message:string}|null}>;
 export type SimulatorCleanup = { cleanup_token: string; action: "leave" | "cancel" };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -42,7 +44,7 @@ export async function confirmSimulatorLabel(
 
 const definitiveCreateFailures = new Set([
  "request_stale","request_payload_changed","request_id_required","invalid_start_time",
- "invalid_bay_price","invalid_venue","invalid_capacity","invalid_recovery_label","recovery_label_in_use",
+ "invalid_bay_price","invalid_simulator_vibe","invalid_venue","invalid_capacity","invalid_recovery_label","recovery_label_in_use",
  "simulator_open_host_limit","simulator_rolling_create_limit",
 ]);
 export function isDefinitiveSimulatorCreateFailure(error:unknown):boolean {
@@ -121,7 +123,7 @@ export function simulatorClientEnabled(flag: unknown, userId: string | undefined
 export type SimulatorRpcScope = "discovery" | "recovery";
 export function simulatorRpcAllowed(scope: SimulatorRpcScope, name: string): boolean {
  if (scope === "recovery") return ["find_simulator_cleanup","resolve_simulator_cleanup","list_simulator_label_cleanup","resolve_simulator_label_cleanup"].includes(name);
- return ["list_simulator_sessions","list_simulator_sessions_with_price","list_open_simulator_rounds","create_simulator_session","create_simulator_session_with_price","join_simulator_session","leave_simulator_session","cancel_simulator_session","issue_simulator_recovery_receipt"].includes(name);
+ return ["list_simulator_sessions","list_simulator_sessions_with_price","list_open_simulator_rounds","list_simulator_rounds_v2","list_open_simulator_rounds_v2","create_simulator_round_v2","create_simulator_session","create_simulator_session_with_price","join_simulator_session","leave_simulator_session","cancel_simulator_session","issue_simulator_recovery_receipt"].includes(name);
 }
 
 function decodeCleanup(data: unknown): SimulatorCleanup[] {
@@ -153,7 +155,7 @@ export async function confirmSimulatorReceipt(
 }
 
 /** The client transport is injected for fixtures or created by a default-off, signed-in hook. */
-export function createSimulatorSessions(rpc:SimulatorRpc, pricing = false) {
+export function createSimulatorSessions(rpc:SimulatorRpc, pricing = false, roundDetails = false) {
  async function call<T>(name:string,args:Record<string,unknown>):Promise<T>{const r=await rpc(name,args);if(r.error)throw new Error(r.error.message);return r.data as T;}
  return {
   // NULL city deliberately returns zero rows, after the existing server-side
@@ -162,12 +164,12 @@ export function createSimulatorSessions(rpc:SimulatorRpc, pricing = false) {
    const rows=await call<unknown>('list_simulator_sessions',{city:null});
    return Array.isArray(rows) && rows.length===0;
   },
-  list:(city:SimulatorCity)=>call<SimulatorSession[]>(pricing ? 'list_simulator_sessions_with_price' : 'list_simulator_sessions',{city}),
+  list:(city:SimulatorCity)=>call<SimulatorSession[]>(roundDetails ? 'list_simulator_rounds_v2' : pricing ? 'list_simulator_sessions_with_price' : 'list_simulator_sessions',{city}),
   listWorldwide:async()=>{
    const rows: SimulatorSession[] = [];
    let cursor: Pick<SimulatorSession, 'id'|'starts_at'> | null = null;
    for (;;) {
-    const page: SimulatorSession[] = await call<SimulatorSession[]>('list_open_simulator_rounds',{
+    const page: SimulatorSession[] = await call<SimulatorSession[]>(roundDetails ? 'list_open_simulator_rounds_v2' : 'list_open_simulator_rounds',{
      after_start:cursor?.starts_at??null, after_id:cursor?.id??null,
     });
     if (!Array.isArray(page) || page.length > 100) throw new Error("simulator_list_invalid");
@@ -178,9 +180,12 @@ export function createSimulatorSessions(rpc:SimulatorRpc, pricing = false) {
     cursor = tail;
    }
   },
-  listHosted:()=>call<SimulatorSession[]>('list_simulator_sessions_with_price',{city:null}),
+  listHosted:()=>call<SimulatorSession[]>(roundDetails ? 'list_simulator_rounds_v2' : 'list_simulator_sessions_with_price',{city:null}),
   create:(d:SimulatorDraft)=>{
    const input={request_id:d.requestId,venue_id:d.venueId,starts_at:d.startsAt,duration_minutes:d.durationMinutes,capacity:d.capacity,recovery_label:d.recoveryLabel};
+   if (d.vibe !== undefined) return call<string>('create_simulator_round_v2',{
+    ...input,bay_total_minor:d.bayTotalMinor??null,round_vibe:d.vibe,
+   });
    return !pricing && d.bayTotalMinor==null ? call<string>('create_simulator_session',input)
     : call<string>('create_simulator_session_with_price',{...input,bay_total_minor:d.bayTotalMinor??null});
   },

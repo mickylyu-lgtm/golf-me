@@ -1,3 +1,4 @@
+import { SimulatorMatchPanel, SimulatorRoundHost, SimulatorVibeBadge } from "./SimulatorRoundMeta";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -62,13 +63,16 @@ export function SimulatorRoundListCard({ row, api, actorId }: { row: SimulatorSe
           <span>{day} · {time}</span>
           <span>· {t("simulator.minutes", { count: row.duration_minutes })}</span>
         </p>
+        {venue && <p className="break-words text-xs text-slate-500">{venue.address}</p>}
       </div>
       <div className={roundListBadgeRowClass}>
         {oneLeft ? <Badge tone="sun" className="font-bold uppercase tracking-wide">{t("golfCallDetail.oneSpotLeft")}</Badge>
           : open > 1 && <Badge tone="fairway">{t("golfCallCard.spotsRemainingPlural", { count: open })}</Badge>}
         <RoundTypeLabel simulator />
+        <SimulatorVibeBadge row={row} />
       </div>
       <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
+      {venue && <SimulatorMatchPanel row={row} venue={venue} />}
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
       <RoundListFooter action={detailPath && (
         <Button type="button" size="sm" icon={<ArrowRight size={13} aria-hidden />} className="flex-row-reverse"
@@ -83,7 +87,7 @@ export function SimulatorRoundListCard({ row, api, actorId }: { row: SimulatorSe
           {t(canJoin ? "golfCallDetail.joinRound" : "chatInbox.viewRound")}
         </Button>
       )}>
-        {venue && <p className="break-words text-xs text-slate-500">{venue.address}</p>}
+        <SimulatorRoundHost row={row} />
         {row.joined && <Badge tone="fairway">{t("golfCallCard.youreIn")}</Badge>}
       </RoundListFooter>
       {confirming && canJoin && <ConfirmDialog

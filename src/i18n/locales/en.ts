@@ -99,6 +99,7 @@ export const en = {
   "simulator.size": "Total golfers (including you)",
   "simulator.golfers": "{count} golfers",
   "simulator.ack": "I can attend and understand bay booking is separate.",
+  "simulator.hostProfileNotice": "If your profile is discoverable, it will be shown on this round.",
   "simulator.saving": "Saving…",
   "simulator.post": "Post simulator session",
   "simulator.refresh": "Refresh sessions",

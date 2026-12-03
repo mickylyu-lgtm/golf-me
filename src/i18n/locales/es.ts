@@ -98,6 +98,7 @@ export const es: Record<TranslationKey, string> = {
   "simulator.size": "Total de jugadores (incluyéndote)",
   "simulator.golfers": "{count} golfistas",
   "simulator.ack": "Puedo asistir y entiendo que la reserva del puesto es independiente.",
+  "simulator.hostProfileNotice": "Si tu perfil es visible, se mostrará en esta ronda.",
   "simulator.saving": "Guardando…",
   "simulator.post": "Publicar sesión de simulador",
   "simulator.refresh": "Actualizar sesiones",

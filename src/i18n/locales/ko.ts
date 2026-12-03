@@ -98,6 +98,7 @@ export const ko: Record<TranslationKey, string> = {
   "simulator.size": "총 인원 (본인 포함)",
   "simulator.golfers": "골퍼 {count}명",
   "simulator.ack": "참석할 수 있으며 타석 예약은 별도임을 이해합니다.",
+  "simulator.hostProfileNotice": "프로필이 검색 가능하면 이 라운드에 표시됩니다.",
   "simulator.saving": "저장 중…",
   "simulator.post": "시뮬레이터 모임 게시",
   "simulator.refresh": "모임 새로고침",
