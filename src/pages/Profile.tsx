@@ -285,15 +285,16 @@ export function Profile() {
 
       {/* Your own bio, shown the way other golfers see it. Empty: a quiet
           prompt that opens the same Edit Profile popup. */}
-      {currentUser.bio?.trim() ? (
-        <p data-no-swipe className="-mt-2 select-text whitespace-pre-line break-words text-sm leading-relaxed text-slate-700 lg:max-w-2xl">{currentUser.bio}</p>
-      ) : (
-        <button onClick={startEditing} className="-mt-2 self-start text-sm font-semibold text-fairway-700 hover:underline">
-          {t("profile.addBio")}
-        </button>
-      )}
-
-      <OwnInstagramProfile />
+      <div className="-mt-2 flex flex-col items-start gap-1">
+        {currentUser.bio?.trim() ? (
+          <p data-no-swipe className="select-text whitespace-pre-line break-words text-sm leading-relaxed text-slate-700 lg:max-w-2xl">{currentUser.bio}</p>
+        ) : (
+          <button onClick={startEditing} className="text-sm font-semibold text-fairway-700 hover:underline">
+            {t("profile.addBio")}
+          </button>
+        )}
+        {!editing && <OwnInstagramProfile />}
+      </div>
 
       <div data-testid="own-profile-stats-grid" className="grid grid-cols-3 gap-2 lg:max-w-2xl">
         <ProfileStatTile value={enrichedUser.reputation.completedRounds} label={t("profileStats.completedRounds")} />
@@ -495,6 +496,7 @@ export function Profile() {
                 {form.bio.length}/{BIO_MAX_LENGTH}
               </p>
             </div>
+            <OwnInstagramProfile />
             <p className="-mt-1 text-xs text-slate-400">{t("profile.livesUnderMatchPreferences")}</p>
           </div>
         </Modal>

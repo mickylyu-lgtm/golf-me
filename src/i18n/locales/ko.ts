@@ -1,6 +1,10 @@
 import type { TranslationKey } from "./en.js";
 
 export const ko: Record<TranslationKey, string> = {
+  "instagram.add": "Instagram 추가",
+  "whatsNew.instagramTitle": "프로필에 Instagram 추가",
+  "whatsNew.item.instagramProfile": "**나** 탭에서 소개 아래의 **Instagram 추가**를 누르세요.",
+  "whatsNew.item.instagramPrivacy": "**기본 설정은 비공개입니다.** 공유를 켜면 참가를 확인한 골퍼만 내 사용자 이름을 볼 수 있습니다.",
   "instagram.edit": "인스타그램 수정",
   "instagram.title": "인스타그램",
   "instagram.handle": "인스타그램 사용자 이름",

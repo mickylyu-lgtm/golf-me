@@ -1,6 +1,10 @@
 import type { TranslationKey } from "./en.js";
 
 export const zhCN: Record<TranslationKey, string> = {
+  "instagram.add": "添加 Instagram",
+  "whatsNew.instagramTitle": "在个人资料中添加 Instagram",
+  "whatsNew.item.instagramProfile": "在 **我的** 页面，点击简介下方的 **添加 Instagram**。",
+  "whatsNew.item.instagramPrivacy": "**默认不分享。** 开启分享后，只有你确认到场的球友能看到你的用户名。",
   "instagram.edit": "编辑 Instagram",
   "instagram.title": "Instagram",
   "instagram.handle": "Instagram 用户名",

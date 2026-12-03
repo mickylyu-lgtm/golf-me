@@ -8,7 +8,15 @@ import { tutorialTestPlugin } from "./tutorial-test-plugin.mjs";
 process.env.VITE_SUPABASE_URL = "http://127.0.0.1:9";
 process.env.VITE_SUPABASE_ANON_KEY = "synthetic-preview-only";
 const base = "http://127.0.0.1:5217";
-const server = await createServer({ plugins: [tutorialTestPlugin()], server: { host: "127.0.0.1", port: 5217, strictPort: true, fs: { allow: [process.cwd(), resolve(dirname(fileURLToPath(import.meta.resolve("vite/package.json"))), "../..")] } } });
+const server = await createServer({ plugins: [tutorialTestPlugin(), {
+  name:"instagram-signed-in-preview",
+  enforce:"pre",
+  transform(source,id) {
+    if (!id.endsWith("/src/components/layout/WhatsNewBanner.tsx") && !id.endsWith("/src/components/profile/InstagramProfile.tsx")) return;
+    return source.replace('import { useAuth } from "../../context/AuthContext";',
+      'const useAuth = () => ({authUser:{id:"fixture-member"},isDemo:false});');
+  },
+}], server: { host: "127.0.0.1", port: 5217, strictPort: true, fs: { allow: [process.cwd(), resolve(dirname(fileURLToPath(import.meta.resolve("vite/package.json"))), "../..")] } } });
 await server.listen();
 let browser;
 try {
@@ -34,8 +42,8 @@ try {
   });
   const notice=page.locator('section[aria-labelledby="whats-new-title"]');
   const expected={
-    en:"Host a simulator session",es:"Organiza una sesión de simulador",ja:"シミュレーターラウンドを開催しよう",
-    ko:"시뮬레이터 라운드를 열어 보세요","zh-CN":"发起模拟器球局","zh-TW":"發起模擬器球局"
+    en:"Add Instagram to your profile",es:"Añade Instagram a tu perfil",ja:"プロフィールにInstagramを追加",
+    ko:"프로필에 Instagram 추가","zh-CN":"在个人资料中添加 Instagram","zh-TW":"在個人資料中新增 Instagram"
   };
   const names=await page.evaluate(async()=> (await import("/src/i18n/LocaleContext.tsx")).LOCALES.map(({value,nativeName})=>[value,nativeName]));
   for(const [locale,name] of names){
@@ -47,7 +55,7 @@ try {
     await notice.getByRole("heading",{name:expected[locale],exact:true}).waitFor();
     assert.equal(await notice.count(),1);
     assert.equal(await notice.getByRole("listitem").count(),2);
-    assert.equal(await notice.locator("strong").count(),4);
+    assert.equal(await notice.locator("strong").count(),3);
     assert.equal(await notice.getByText("Quick Reminder",{exact:true}).count(),0);
   }
   await page.goto(base+"/settings/language");
@@ -55,6 +63,14 @@ try {
   await page.waitForFunction(()=>localStorage.getItem("golfme:locale")==="en");
   await page.goto(base+"/");
   await notice.getByRole("heading",{name:expected.en}).waitFor();
+  await notice.getByRole("link",{name:"View profile",exact:true}).click();
+  await page.waitForURL("**/profile");
+  await page.getByRole("button",{name:"Add Instagram",exact:true}).waitFor();
+  if (process.env.INSTAGRAM_ANNOUNCEMENT_PREVIEW) {
+    await page.goto(base+"/");
+    await notice.getByRole("heading",{name:expected.en}).waitFor();
+    await notice.screenshot({path:process.env.INSTAGRAM_ANNOUNCEMENT_PREVIEW,animations:"disabled"});
+  }
   await notice.getByRole("button",{name:"Close",exact:true}).click();
   await notice.waitFor({state:"hidden"});
   await page.reload();

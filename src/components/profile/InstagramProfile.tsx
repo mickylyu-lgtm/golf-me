@@ -45,6 +45,7 @@ export function OwnInstagramProfile() {
 function InstagramEditor({ viewer }: { viewer: string }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
+  const [hasHandle, setHasHandle] = useState(false);
   const [saved, setSaved] = useState<Settings | null>(null);
   const [draft, setDraft] = useState<Settings>(empty);
   const [loading, setLoading] = useState(true);
@@ -69,6 +70,7 @@ function InstagramEditor({ viewer }: { viewer: string }) {
       const result = settingsFromResponse(await instagramRpc(viewer, "get_my_instagram_profile_link"));
       if (!current()) return;
       setSaved(result);
+      setHasHandle(Boolean(result.handle));
       setDraft(result);
     } catch {
       if (current()) setError(t("instagram.loadFailed"));
@@ -89,7 +91,7 @@ function InstagramEditor({ viewer }: { viewer: string }) {
     setError("");
     try {
       await instagramRpc(viewer, "set_my_instagram_profile_link", { p_handle: handle, p_shared: handle !== null && draft.shared });
-      if (mounted.current) setOpen(false);
+      if (mounted.current) { setHasHandle(handle !== null); setOpen(false); }
     } catch {
       if (mounted.current) setError(t("instagram.saveFailed"));
     } finally {
@@ -101,7 +103,7 @@ function InstagramEditor({ viewer }: { viewer: string }) {
   return (
     <>
       <button type="button" className={rowStyle + " self-start"} onClick={() => void edit()}>
-        <InstagramIcon />{t("instagram.edit")}
+        <InstagramIcon />{t(hasHandle ? "instagram.edit" : "instagram.add")}
       </button>
       {open && <Modal title={t("instagram.title")} onClose={() => { if (!mutation.current) { loadGeneration.current++; setOpen(false); } }}>
         {loading ? <p role="status" className="text-sm text-slate-600">{t("common.loading")}</p> : saved && (

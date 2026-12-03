@@ -69,9 +69,10 @@ test("the current entry is well formed", () => {
 });
 
 
-test("community reminder includes later signups with no expiry and respects dismissal", () => {
-  assert.equal(shouldShowWhatsNew(CURRENT_WHATS_NEW, { dismissedId: null, now: pub + 400 * day, memberSince: "2027-01-01" }), true);
-  assert.equal(shouldShowWhatsNew(CURRENT_WHATS_NEW, { dismissedId: CURRENT_WHATS_NEW!.id, now: pub + day }), false);
+test("community-style reminders can include later signups with no expiry and respect dismissal", () => {
+  const reminder = {...entry, audience:"all" as const, showForDays:null};
+  assert.equal(shouldShowWhatsNew(reminder, { dismissedId: null, now: pub + 400 * day, memberSince: "2027-01-01" }), true);
+  assert.equal(shouldShowWhatsNew(reminder, { dismissedId: reminder.id, now: pub + day }), false);
 });
 
 test("dismissal keys isolate accounts and encode unsafe characters", () => {
@@ -92,12 +93,12 @@ test("dismissal keys isolate accounts and encode unsafe characters", () => {
   }
 });
 
-test("simulator notice replaces the previous reminder for all signed-in members", () => {
-  assert.equal(CURRENT_WHATS_NEW?.id, "2026-11-28-simulator-sessions");
+test("Instagram notice replaces the previous reminder for all signed-in members", () => {
+  assert.equal(CURRENT_WHATS_NEW?.id, "2026-12-03-instagram-profile");
   assert.equal(CURRENT_WHATS_NEW?.audience, "all");
   assert.equal(shouldShowWhatsNew(CURRENT_WHATS_NEW, {
-    dismissedId: "2026-11-17-golf-focused-community-reminder",
-    now: Date.parse("2026-11-29"),
-    memberSince: "2026-11-29",
+    dismissedId: "2026-11-28-simulator-sessions",
+    now: Date.parse("2026-12-04"),
+    memberSince: "2026-12-04",
   }), true);
 });

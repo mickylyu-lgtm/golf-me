@@ -1,6 +1,10 @@
 import type { TranslationKey } from "./en.js";
 
 export const es: Record<TranslationKey, string> = {
+  "instagram.add": "Añadir Instagram",
+  "whatsNew.instagramTitle": "Añade Instagram a tu perfil",
+  "whatsNew.item.instagramProfile": "En **Yo**, toca **Añadir Instagram** debajo de tu biografía.",
+  "whatsNew.item.instagramPrivacy": "**Tu usuario no se comparte por defecto.** Si decides compartirlo, solo lo verán los golfistas cuya asistencia hayas confirmado.",
   "instagram.edit": "Editar Instagram",
   "instagram.title": "Instagram",
   "instagram.handle": "Usuario de Instagram",

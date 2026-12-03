@@ -2,6 +2,10 @@
 // key. Every other locale file is typed against `keyof typeof en`, so a
 // missing key in any language is a compile error, not a silent fallback.
 export const en = {
+  "instagram.add": "Add Instagram",
+  "whatsNew.instagramTitle": "Add Instagram to your profile",
+  "whatsNew.item.instagramProfile": "On **Me**, tap **Add Instagram** below your bio.",
+  "whatsNew.item.instagramPrivacy": "**Sharing is off by default.** If you turn it on, only golfers whose attendance you confirmed can see your handle.",
   "instagram.edit": "Edit Instagram",
   "instagram.title": "Instagram",
   "instagram.handle": "Instagram username",

@@ -1,3 +1,7 @@
+## December 3: Easier Instagram setup and announcement (local candidate)
+
+Add Instagram sits beside the bio on Me and in Edit Profile. Handles still use the private Instagram setting and sharing is off by default. The localized, dismissible announcement points signed-in golfers to Me. No database or iOS changes.
+
 ## December 2: Optional Instagram profile link (local candidate)
 
 The owner can save an Instagram username privately or separately opt in to sharing it. A viewer must have joined a completed round with the owner and have an affirmative attendance review written by that owner. Merely being invited, following, or appearing in a completed roster is insufficient. Blocking in either direction, inactive account status, opt-out, or deletion suppresses subsequent reads. Nothing is added to public profile/search payloads. Simulators do not yet supply attendance reviews, so they cannot establish eligibility.

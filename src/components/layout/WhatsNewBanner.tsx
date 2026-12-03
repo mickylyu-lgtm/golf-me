@@ -1,3 +1,5 @@
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useData } from "../../context/DataContext";
@@ -9,13 +11,15 @@ import { CURRENT_WHATS_NEW, readDismissedWhatsNew, shouldShowWhatsNew, splitBold
 // device, so it stays closed until the next announcement.
 export function WhatsNewBanner() {
   const { currentUser } = useData();
-  if (!currentUser) return null;
+  const {authUser, isDemo} = useAuth();
+  if (!currentUser || (CURRENT_WHATS_NEW?.action === "profile" && (!authUser?.id || isDemo))) return null;
   return <AccountWhatsNewBanner key={currentUser.id} accountId={currentUser.id} memberSince={currentUser.memberSince} />;
 }
 
 function AccountWhatsNewBanner({ accountId, memberSince }: { accountId: string; memberSince?: string | null }) {
   const { t } = useLocale();
   const entry = CURRENT_WHATS_NEW;
+  const { pathname } = useLocation();
   const [dismissedId, setDismissedId] = useState(() => readDismissedWhatsNew(accountId));
   // Fixed when the screen first renders, so it never vanishes mid-read.
   const [now] = useState(() => Date.now());
@@ -55,6 +59,11 @@ function AccountWhatsNewBanner({ accountId, memberSince }: { accountId: string; 
             </li>
           ))}
         </ul>
+        {entry.action === "profile" && pathname !== "/profile" && (
+          <Link to="/profile" className="mt-2 inline-flex rounded text-sm font-semibold text-fairway-800 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fairway-400">
+            {t("roundChat.viewProfile")}
+          </Link>
+        )}
         <button
           type="button"
           onClick={close}

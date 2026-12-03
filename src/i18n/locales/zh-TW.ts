@@ -1,6 +1,10 @@
 import type { TranslationKey } from "./en.js";
 
 export const zhTW: Record<TranslationKey, string> = {
+  "instagram.add": "新增 Instagram",
+  "whatsNew.instagramTitle": "在個人資料中新增 Instagram",
+  "whatsNew.item.instagramProfile": "在 **我的** 頁面，點選簡介下方的 **新增 Instagram**。",
+  "whatsNew.item.instagramPrivacy": "**預設不分享。** 開啟分享後，只有你確認到場的球友能看到你的使用者名稱。",
   "instagram.edit": "編輯 Instagram",
   "instagram.title": "Instagram",
   "instagram.handle": "Instagram 使用者名稱",

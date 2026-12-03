@@ -57,9 +57,9 @@ try {
     localStorage.setItem("golfme:locale","en");
   });
   await page.goto(base + "/profile");
-  await page.getByText("Edit Instagram",{exact:true}).waitFor().catch(async (error) => { console.error(await page.locator("body").innerText()); throw error; });
-  const edit = page.getByRole("button",{name:"Edit Instagram"});
-  await edit.click();
+  await page.getByText("Add Instagram",{exact:true}).waitFor().catch(async (error) => { console.error(await page.locator("body").innerText()); throw error; });
+  const edit = page.getByRole("button",{name:"Edit Instagram",exact:true});
+  await page.getByRole("button",{name:"Add Instagram",exact:true}).click();
   const dialog = page.getByRole("dialog",{name:"Instagram"});
   const field = dialog.getByRole("textbox",{name:"Instagram username"});
   const share = dialog.getByRole("checkbox");
@@ -88,6 +88,16 @@ try {
   await dialog.getByRole("button",{name:"Remove link"}).click();
   await dialog.waitFor({state:"hidden"});
   assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.ig)),null);
+
+  await page.getByRole("button",{name:"Edit",exact:true}).click();
+  const profileEditor = page.getByRole("dialog",{name:"Edit Profile",exact:true});
+  await profileEditor.getByRole("button",{name:"Add Instagram",exact:true}).click();
+  await dialog.getByRole("textbox",{name:"Instagram username",exact:true}).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
+  await profileEditor.waitFor();
+  await page.keyboard.press("Escape");
+  await profileEditor.waitFor({state:"hidden"});
 
   await page.goto(base+"/golfer/g2");
   const link = page.getByRole("link",{name:"Instagram: @jamie.golfs"});

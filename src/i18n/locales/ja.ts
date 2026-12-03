@@ -1,6 +1,10 @@
 import type { TranslationKey } from "./en.js";
 
 export const ja: Record<TranslationKey, string> = {
+  "instagram.add": "Instagramを追加",
+  "whatsNew.instagramTitle": "プロフィールにInstagramを追加",
+  "whatsNew.item.instagramProfile": "**マイページ**の自己紹介の下にある**Instagramを追加**をタップ。",
+  "whatsNew.item.instagramPrivacy": "**初期設定では非公開です。** 共有をオンにすると、参加を確認したゴルファーだけにユーザー名が表示されます。",
   "instagram.edit": "Instagramを編集",
   "instagram.title": "Instagram",
   "instagram.handle": "Instagramユーザーネーム",

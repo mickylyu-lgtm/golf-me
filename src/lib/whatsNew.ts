@@ -17,16 +17,18 @@ export interface WhatsNewEntry {
   /** Community notices also welcome members who join after publication. */
   audience?: "existing" | "all";
   title?: TranslationKey;
+  action?: "profile";
   items: TranslationKey[];
 }
 
 export const CURRENT_WHATS_NEW: WhatsNewEntry | null = {
-  id: "2026-11-28-simulator-sessions",
-  publishedAt: "2026-11-28",
-  showForDays: null,
+  id: "2026-12-03-instagram-profile",
+  publishedAt: "2026-12-03",
+  showForDays: 14,
   audience: "all",
-  title: "whatsNew.simulatorTitle",
-  items: ["whatsNew.item.simulatorHost", "whatsNew.item.simulatorVenue"],
+  title: "whatsNew.instagramTitle",
+  items: ["whatsNew.item.instagramProfile", "whatsNew.item.instagramPrivacy"],
+  action: "profile",
 };
 
 // Item copy marks key terms with **double asterisks** so people can skim
