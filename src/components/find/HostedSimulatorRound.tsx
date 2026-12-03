@@ -119,14 +119,14 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             <p className="text-sm text-slate-500">{time}</p>
             <p className="mt-1 text-xs text-slate-500">{t("simulator.minutes",{count:row.duration_minutes})}</p>
           </section>
-          {row.bay_total_minor != null && venue
-            ? <section className={roundDetailPanelClass + " flex min-w-0 items-center justify-center"}>
-                <SimulatorBayPrice totalMinor={row.bay_total_minor} occupied={row.occupied} city={venue.city} prominent />
-              </section>
-            : <section className={roundDetailPanelClass}>
-                <p className={roundDetailCaptionClass}><Wallet size={12} className="shrink-0" aria-hidden />{t("golfCallDetail.estimatedPrice")}</p>
-                <p className="mt-1 font-bold text-slate-800">{t("golfCallDetail.priceNotProvided")}</p>
-              </section>}
+          <section className={roundDetailPanelClass + " flex min-w-0 flex-col"}>
+            <p className={roundDetailCaptionClass}><Wallet size={12} className="shrink-0" aria-hidden />{t("golfCallDetail.estimatedPrice")}</p>
+            {row.bay_total_minor != null && venue
+              ? <div className="flex flex-1 items-center py-1">
+                  <SimulatorBayPrice totalMinor={row.bay_total_minor} occupied={row.occupied} city={venue.city} prominent />
+                </div>
+              : <p className="mt-1 font-bold text-slate-800">{t("golfCallDetail.priceNotProvided")}</p>}
+          </section>
         </div>
         <section className={roundDetailPanelClass} aria-label={t("booking.label")}>
           <p className={roundDetailCaptionClass}><ClipboardList size={12} aria-hidden />{t("booking.label")}</p>

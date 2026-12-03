@@ -337,7 +337,9 @@ try {
   assert.equal(await round(guest).getByRole("link",{name:/Jamie Park/}).getAttribute("href"),"/golfer/11223344-1111-4111-8111-111122223390");
   const compactPrice = round(guest).locator("[data-simulator-price]");
   await compactPrice.getByText("$50.25 /pp",{exact:true}).waitFor();
-  const info = compactPrice.locator("../..");
+  const priceTile = compactPrice.locator("../..");
+  await priceTile.getByText("Estimated price",{exact:true}).waitFor();
+  const info = priceTile.locator("..");
   await info.getByText("When",{exact:true}).waitFor();
   const [whenBox, priceBox] = await Promise.all([info.getByText("When",{exact:true}).boundingBox(),compactPrice.boundingBox()]);
   assert.ok(Math.abs(whenBox.y-priceBox.y)<70 && whenBox.x<priceBox.x, "Time and price share a row like course details");

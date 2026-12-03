@@ -41,7 +41,7 @@ export function SimulatorBayPrice({ totalMinor, occupied, city, prominent = fals
   if (!price) return null;
   return <div role="status" aria-live="polite" aria-atomic="true" data-simulator-price
     className={prominent ? "w-full text-center text-[clamp(1rem,5.4vw,1.5rem)] leading-tight" : "text-sm"}>
-    <span className="sr-only">{t("golfCallDetail.estimatedPrice")}: </span>
+    {!prominent && <span className="sr-only">{t("golfCallDetail.estimatedPrice")}: </span>}
     <p className="relative overflow-hidden font-bold text-fairway-800 tabular-nums">
       <span ref={value} className="inline-block">{label}</span>
       <span ref={outgoing} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 opacity-0" />
