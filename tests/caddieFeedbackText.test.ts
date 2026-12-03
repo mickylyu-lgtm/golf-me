@@ -207,11 +207,13 @@ test("same-locale no-op spends no provider call, malformed source cannot invent 
 
 test("generation sanitizes and validates inside the existing retry boundary before persistence", () => {
   const source = fs.readFileSync("supabase/functions/analyze-swing/index.ts", "utf8");
-  const parse = source.indexOf("candidateJson = cleanCaddieFeedback(JSON.parse(text))");
-  const valid = source.indexOf("!hasCompleteCaddieFeedback(candidateJson)", parse);
+  const parse = source.indexOf("response = JSON.parse(text)");
+  const checkSubject = source.indexOf("!verifyIsolatedSwingSubject(golferBand", parse);
+  const clean = source.indexOf("cleanCaddieFeedback(feedback)", checkSubject);
+  const valid = source.indexOf("!hasCompleteCaddieFeedback(candidateJson)", clean);
   const accept = source.indexOf("return candidateJson", valid);
   const save = source.indexOf("analysis_summary: parsed.summary", accept);
-  assert.ok(parse > 0 && valid > parse && accept > valid && save > accept);
+  assert.ok(parse > 0 && checkSubject > parse && clean > checkSubject && valid > clean && accept > valid && save > accept);
   assert.match(source, /Rules:\s*- \$\{CADDIE_FEEDBACK_CONTENT_RULE\}/);
 });
 

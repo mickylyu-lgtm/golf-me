@@ -75,6 +75,7 @@ const roboflowOk = () =>
   });
 const phase = { timestamp_seconds: 0.5, confidence: "medium" };
 const analysisText = JSON.stringify({
+  swing_subject: "verified",
   summary: "Solid swing.",
   camera_angle: "face_on",
   strengths: ["Balance"],
@@ -508,3 +509,69 @@ globalThis.addEventListener("unload", () => {
   console.log = realLog;
   console.error = realError;
 });
+
+for (const status of ["multiple_people", "pose_mismatch", "uncertain"]) {
+  Deno.test(`golfer verification refuses ${status} even when the model also generates coaching`, async () => {
+    reset({
+      "gemini-generate": () => json({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ ...JSON.parse(analysisText), swing_subject: status }) }] }, finishReason: "STOP" }],
+      }),
+    });
+    await newJob();
+    const row = onlyRow();
+    assertEquals([row.status, row.failure_category, row.failure_stage, row.failure_retryable], ["failed", "pose_not_found", "pose_gate", false], "row");
+    assertEquals(count("gemini-generate"), 1, "do not retry a subject mismatch");
+    assertEquals(fake.charges.length, 0, "no delivered-analysis charge");
+    assertEquals(row.analysis_json ?? null, null, "no coaching saved");
+    assert(count("gemini-delete") >= 1, "uploaded file cleaned up");
+  });
+}
+
+Deno.test("golfer verification cannot be skipped by omitting the field", async () => {
+  const feedback = JSON.parse(analysisText);
+  delete feedback.swing_subject;
+  reset({
+    "gemini-generate": () => json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify(feedback) }] }, finishReason: "STOP" }],
+    }),
+  });
+  await newJob();
+  const row = onlyRow();
+  assertEquals([row.status, row.failure_category], ["failed", "model_output_invalid"], "row");
+  assertEquals(count("gemini-generate"), 2, "one malformed output retry");
+  assertEquals(fake.charges.length, 0, "no delivered-analysis charge");
+});
+
+for (const subjectX of [250, 430]) {
+  const expected = subjectX === 250 ? "complete" : "failed";
+  Deno.test(`two-person clip: separately reported golfer band yields ${expected} for pose x=${subjectX}`, async () => {
+    // 500px-wide extracted frame from a 1000px source (coordinates scaled x2).
+    const jpegHeader = btoa(String.fromCharCode(255,216,255,192,0,11,8,2,238,1,244,1,255,217));
+    reset({
+      extract: () => json({
+        analysisFps: 8, coordinateScale: 2,
+        frames: Array.from({ length: 12 }, (_, i) => ({ frameIndex: i, timestampSeconds: i / 8, base64: jpegHeader })),
+      }),
+      roboflow: () => {
+        const point = { ...kp, x: subjectX };
+        return json({ outputs: [{
+          body_keypoints: { left_shoulder: point, right_shoulder: point, left_hip: point, right_hip: point, left_wrist: point },
+          body_metrics: { person_confidence: 0.99 },
+        }] });
+      },
+      "gemini-generate": () => json({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({
+          ...JSON.parse(analysisText),
+          swing_subject: "isolated_with_bystander",
+          golfer_horizontal_band: { left: 37, right: 62 },
+        }) }] }, finishReason: "STOP" }],
+      }),
+    });
+    await newJob();
+    const row = onlyRow();
+    assertEquals(row.status, expected, "only save if the detected pose is on the golfer");
+    assertEquals(fake.charges.length, expected === "complete" ? 1 : 0, "charge only for delivered result");
+    if (expected === "failed") assertEquals(row.failure_category, "pose_not_found", "localized re-film path");
+    assert(count("gemini-delete") >= 1, "uploaded file cleaned up");
+  });
+}

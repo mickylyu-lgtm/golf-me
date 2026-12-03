@@ -61,8 +61,9 @@ test("every code has copy in the English locale", () => {
     const body = FAILURE_BODY_KEYS[code];
     if (body) assert.ok(en[body], code);
   }
-  assert.match(en["caddie.failure.poseNotFound.title"], /whole body/);
-  assert.match(en["caddie.failure.poseNotFound.body"], /head to feet/);
+  assert.match(en["caddie.failure.poseNotFound.title"], /track your swing/);
+  assert.match(en["caddie.failure.poseNotFound.body"], /head to toe/);
+  assert.match(en["caddie.failure.poseNotFound.body"], /only the golfer in frame/);
 });
 
 test("filming tips and the pose_not_found copy exist in every locale, without emoji", async () => {

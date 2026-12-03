@@ -1,3 +1,9 @@
+## December 3: Caddie wrong-person safeguard (local candidate)
+
+The existing Roboflow workflow emits a single pose per frame, with no durable subject identity. The assessment now checks that the visual golfer and pose agree before saving coaching, overlay, or a score. If people are visibly separated, the server cross-checks the reported golfer region against sampled torso points; conflicting, uncertain, or insufficient evidence uses the localized re-film state and does not charge a delivered-analysis slot. No schema, auth, provider, or native changes. Does not reconstruct a missing pose, offer manual selection, or revise past scores.
+
+Before release, use the original reported clip and consented single-person, two-person, and crossing-person clips to validate Gemini's actual subject verdicts in staging. Compare valid one-person acceptance and two-person incorrect acceptance to the current behavior, and check same-device result and re-film states. Seek release approval for both analyze-swing and web copy. Local tests use synthetic poses and mocked providers; they validate the server decisions, not model accuracy.
+
 ## December 3: Match simulator round details with course rounds
 
 The detail layout aligns time, estimated price, booking, group and actions with course rounds. Simulator cards already share the Play list layout. No satellite or stock photos, chat or database changes in this release.

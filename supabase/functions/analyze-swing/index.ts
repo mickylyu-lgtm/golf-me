@@ -77,6 +77,7 @@ import type { ThinkingArm } from "../_shared/caddiePreprocessing.ts";
 import type { CaddieStage, PosePassName, PoseSignalTally, RequestFailureKind, StepFailure, TrimWindow } from "../_shared/caddieReliability.ts";
 import { CUE_MAX_CHARS, WORK_ON_CHECKPOINTS, withSanitizedCheckpointCues, withSanitizedWorkOnCheckpoints } from "../_shared/caddieCues.ts";
 import { withMeasuredCueCheck } from "../_shared/caddieVerdicts.ts";
+import { verifyIsolatedSwingSubject } from "../_shared/caddieSubject.ts";
 import { PoseCallLog, poseCallOutcome } from "../_shared/poseTelemetry.ts";
 
 // ---- Centralized config — change these, nothing else, to retune Caddie. ----
@@ -218,6 +219,7 @@ const PREPROCESSING_VERSION = preprocessingVersion([
   `dense${ADAPTIVE_DENSE_SAMPLING_ENABLED ? `${DENSE_IMPACT_FPS}@${DENSE_IMPACT_WINDOW_SECONDS}` : "off"}`,
   `gate${POSE_PRESENCE_MIN_RATIO}`,
   `max${MAX_ANALYSIS_FRAMES}`,
+  "subject-band-v1",
 ]);
 
 const SUPPORTED_LOCALES = new Set(["en", "zh-CN", "zh-TW", "es", "ko", "ja"]);
@@ -307,6 +309,18 @@ function buildResponseSchema(localeName: string) {
   return {
     type: "OBJECT",
     properties: {
+      swing_subject: {
+        type: "STRING",
+        enum: ["verified", "isolated_with_bystander", "multiple_people", "pose_mismatch", "uncertain"],
+        description: "Verify against the actual video first. Verified only for one clearly visible golfer with nobody else near the swing and matching pose throughout. Isolated_with_bystander only if the swinging golfer and everybody else remain in separate horizontal regions and the pose appears to match. Multiple people if people cross or cannot be kept apart. Pose mismatch if the pose is on a different person or switches people. Uncertain if the golfer or pose assignment cannot be verified. Do not pick the largest or most central person by default.",
+      },
+      golfer_horizontal_band: {
+        type: "OBJECT",
+        nullable: true,
+        description: "Required for isolated_with_bystander, otherwise null. From the video picture visually locate the swinging golfer, not from pose coordinates. Give a narrow horizontal band that covers their torso (shoulders to hips) from address through follow-through and excludes any bystander. 0 is left, 100 is right. If no stable separate band, choose multiple_people.",
+        properties: { left: { type: "NUMBER" }, right: { type: "NUMBER" } },
+        required: ["left", "right"],
+      },
       summary: { type: "STRING", description: `1-2 sentence overall take. Write this in ${localeName}.` },
       camera_angle: { type: "STRING", enum: ["face_on", "down_the_line", "other", "uncertain"] },
       strengths: { type: "ARRAY", items: { type: "STRING" }, description: `Up to 3 clearly visible strengths. Write each in ${localeName}.` },
@@ -402,7 +416,7 @@ function buildResponseSchema(localeName: string) {
         },
       },
     },
-    required: ["summary", "camera_angle", "strengths", "work_on", "focus", "drill", "limitations", "phases", "score"],
+    required: ["swing_subject", "summary", "camera_angle", "strengths", "work_on", "focus", "drill", "limitations", "phases", "score"],
   };
 }
 
@@ -539,6 +553,7 @@ interface TrustedPoseData {
     frames_analyzed: number;
     dense_impact_window_frames_analyzed: number;
     pose_pass: PosePassName;
+    source_frame_width?: number;
   };
   frames: TrustedFrame[];
   limitations: string[];
@@ -1667,6 +1682,10 @@ Deno.serve(async (req: Request) => {
 
       if (settled) return;
       const allTrustedFrames = [...trustedFrames, ...denseTrustedFrames].sort((a, b) => a.timestamp_seconds - b.timestamp_seconds);
+      const selectedFrameSize = jpegSizeFromBase64(frames[0].base64);
+      const sourceFrameWidth = selectedFrameSize
+        ? selectedFrameSize.width * (typeof coordinateScale === "number" && Number.isFinite(coordinateScale) && coordinateScale > 0 ? coordinateScale : 1)
+        : undefined;
       trustedPoseData = {
         video: {
           analysis_fps: ANALYSIS_FPS,
@@ -1674,6 +1693,7 @@ Deno.serve(async (req: Request) => {
           frames_analyzed: trustedFrames.length,
           dense_impact_window_frames_analyzed: denseTrustedFrames.length,
           pose_pass: posePass,
+          ...(sourceFrameWidth ? { source_frame_width: sourceFrameWidth } : {}),
         },
         frames: allTrustedFrames,
         limitations:
@@ -1809,7 +1829,8 @@ Deno.serve(async (req: Request) => {
       const userPromptParts = [
         row.swing_type ? `The golfer says this is a: ${row.swing_type}.` : "",
         `Remember: respond in ${localeName} (see the system instruction's language requirement).`,
-        "Analyze this golf swing video and return your structured feedback, using TRUSTED_POSE_DATA below as the authoritative source for body-position claims and phase timestamps.",
+        "Before coaching, watch who actually swings the club. Compare that golfer with the pose track from address through follow-through, including anyone walking through or standing near the golfer. Pose confidence only means a body was detected; it does not identify the golfer. Set verified only when there is one clear golfer, nobody else near the swing, and the pose consistently matches that person. If a bystander is present but consistently stays outside the golfer's torso band, use isolated_with_bystander and report golfer_horizontal_band from the video alone. The band must cover the swinging golfer's shoulders and hips throughout the swing, not the pose position, using 0–100 from the picture's left edge to right edge. If people cross, the pose follows the wrong person or changes people, or you cannot tell, report multiple_people, pose_mismatch or uncertain. Do not infer the subject from the pose alone.",
+        "Use TRUSTED_POSE_DATA as evidence for body-position claims and phase timestamps only after the subject is verified.",
         `TRUSTED_POSE_DATA: ${JSON.stringify(trustedPoseData)}`,
       ]
         .filter(Boolean)
@@ -1881,13 +1902,30 @@ Deno.serve(async (req: Request) => {
         const text = candidate?.content?.parts?.[0]?.text;
         const finish = `finish ${safeToken(candidate?.finishReason)} block ${safeToken(genBody?.promptFeedback?.blockReason)}`;
         if (!text) throw new StepError({ stage: "gemini_generate", category: "model_output_invalid", retryable: true, detail: `no text part, ${finish}` });
-        let candidateJson: ParsedAnalysis;
+        let response: unknown;
         try {
-          candidateJson = cleanCaddieFeedback(JSON.parse(text));
+          response = JSON.parse(text);
         } catch {
           // Never the SyntaxError's message: it quotes the model's text.
           throw new StepError({ stage: "output_validation", category: "model_output_invalid", retryable: true, detail: `JSON parse failed, ${finish}` });
         }
+        const { swing_subject: swingSubject, golfer_horizontal_band: golferBand, ...feedback } = response && typeof response === "object" && !Array.isArray(response)
+          ? response as Record<string, unknown>
+          : {};
+        if (swingSubject === "multiple_people" || swingSubject === "pose_mismatch" || swingSubject === "uncertain") {
+          // No coaching, overlay, score, or allowance charge when the pose
+          // cannot be confidently linked to the golfer. Reuse the existing
+          // actionable re-film state and keep the model's assessment private.
+          throw hardFailure("pose_gate", "pose_not_found", `golfer verification: ${swingSubject}`);
+        }
+        if (swingSubject === "isolated_with_bystander" &&
+            !verifyIsolatedSwingSubject(golferBand, trustedPoseData.video.source_frame_width, trustedPoseData.frames)) {
+          throw hardFailure("pose_gate", "pose_not_found", "golfer verification: pose outside reported golfer region or insufficient evidence");
+        }
+        if (swingSubject !== "verified" && swingSubject !== "isolated_with_bystander") {
+          throw new StepError({ stage: "output_validation", category: "model_output_invalid", retryable: true, detail: "invalid golfer verification" });
+        }
+        const candidateJson = cleanCaddieFeedback(feedback) as ParsedAnalysis;
         if (
           !hasCompleteCaddieFeedback(candidateJson) ||
           !Array.isArray(candidateJson.work_on) ||
