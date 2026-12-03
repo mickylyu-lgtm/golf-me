@@ -764,6 +764,13 @@ select {
   outline-offset: 2px;
 }
 
+/* Landing sections receive focus (tabindex=-1) when a nav link scrolls to
+   them, for keyboard and screen-reader users; the section itself needs no
+   ring around it. */
+section[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* The input belongs to one rounded composer, not a second box.
    Preserve visible keyboard focus without a square input ring. */
 .gm-comment-composer:focus-within {

@@ -13,6 +13,7 @@ import { Reveal } from "../components/ui/Reveal";
 import { useLocale } from "../i18n/LocaleContext";
 import { APP_STORE_URL } from "../lib/appStore";
 import { useForceLightAppearance } from "../lib/useAppearance";
+import { enableSmoothAnchorScroll } from "../components/landing/smoothScroll";
 
 // Public / logged-out landing experience at /welcome (and what logged-out
 // visitors to / are sent to). The authenticated app (Home/Play/Caddie/Me,
@@ -86,6 +87,10 @@ export function Welcome() {
     const id = window.location.hash.slice(1);
     if (id) requestAnimationFrame(() => document.getElementById(decodeURIComponent(id))?.scrollIntoView({ block: "start" }));
   }, []);
+
+  // Nav / footer "#section" links glide to their section instead of
+  // jumping, so visitors see the page scroll (see smoothScroll.ts).
+  useEffect(() => enableSmoothAnchorScroll(), []);
 
   const faq: { q: string; a: string }[] = [
     { q: t("landing.faq.q1"), a: t("landing.faq.a1") },
