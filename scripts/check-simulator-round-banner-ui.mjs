@@ -193,6 +193,9 @@ try {
   await simulator.waitFor();
   await simulator.getByRole("link",{name:"View round",exact:true}).click();
   const detail = page.locator("article[data-session-id]");
+  const unpriced = detail.getByText("Estimated price", {exact:true}).locator("..");
+  await unpriced.getByText("Not provided by host", {exact:true}).waitFor();
+  assert.equal(await detail.getByRole("region",{name:"Booking",exact:true}).count(),1);
   await detail.getByRole("button",{name:"Cancel session",exact:true}).click();
   const dialog = page.getByRole("dialog", {name:"Review cancellation"});
   await dialog.getByRole("button",{name:"Cancel",exact:true}).click();
@@ -286,6 +289,11 @@ try {
   await guest.getByText("GolfMe group (2/2)",{exact:true}).waitFor();
   assert.equal(liveFixture.joinCalls,1);
   await guest.getByText("Estimated price",{exact:true}).waitFor();
+  const info = round(guest).getByText("Estimated price",{exact:true}).locator("../..");
+  await info.getByText("When",{exact:true}).waitFor();
+  const [whenBox, priceBox] = await Promise.all(["When","Estimated price"].map(label=>info.getByText(label,{exact:true}).boundingBox()));
+  assert.ok(Math.abs(whenBox.y-priceBox.y)<2 && whenBox.x<priceBox.x, "Time and price share a row like course details");
+  assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   if (process.env.SIMULATOR_DETAIL_SCREENSHOT) {
     await guest.evaluate(() => document.fonts.ready);
     await guest.screenshot({path:process.env.SIMULATOR_DETAIL_SCREENSHOT,animations:"disabled"});
@@ -295,7 +303,7 @@ try {
   await guest.reload();
   await guest.getByRole("heading",{level:1,name:"Five Iron Golf · Grand Central",exact:true}).waitFor();
   await round(guest).getByRole("button",{name:"Leave session",exact:true}).click();
-  await round(guest).getByRole("button",{name:"Join session",exact:true}).waitFor();
+  await round(guest).getByRole("button",{name:"Join Round",exact:true}).waitFor();
   assert.equal(liveFixture.joined,false);
   await guestContext.close();
   console.log("PASS two mobile sessions: host submission, separate guest sees it in Rounds, joins, reloads and leaves; cross-region and unsupported-city guests can see it.");

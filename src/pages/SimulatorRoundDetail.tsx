@@ -1,3 +1,4 @@
+import { roundDetailBackClass } from "../components/golfcall/RoundDetailStyle";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -35,8 +36,8 @@ export function SimulatorRoundDetail() {
   }, [api, id, request, validCity]);
 
   return (
-    <section className="space-y-5">
-      <button type="button" onClick={back} className="inline-flex items-center gap-2 rounded-lg py-2 text-sm font-semibold text-slate-600">
+    <section className="space-y-6">
+      <button type="button" onClick={back} className={roundDetailBackClass}>
         <ArrowLeft size={16} aria-hidden />{t("common.back")}
       </button>
       {current?.row && api ? <HostedSimulatorRound detail key={current.row.id}

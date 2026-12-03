@@ -1,3 +1,7 @@
+## December 3: Match simulator round details with course rounds
+
+The detail layout aligns time, estimated price, booking, group and actions with course rounds. Simulator cards already share the Play list layout. No satellite or stock photos, chat or database changes in this release.
+
 ## December 3: Easier Instagram setup and announcement (local candidate)
 
 Add Instagram sits beside the bio on Me and in Edit Profile. Handles still use the private Instagram setting and sharing is off by default. The localized, dismissible announcement points signed-in golfers to Me. No database or iOS changes.

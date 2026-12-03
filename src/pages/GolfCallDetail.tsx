@@ -1,3 +1,4 @@
+import { roundDetailBackClass, roundDetailBadgesClass, roundDetailCaptionClass, roundDetailInfoGridClass, roundDetailLayoutClass, roundDetailPanelClass } from "../components/golfcall/RoundDetailStyle";
 import { RoundVenueBanner } from '../components/courses/RoundVenueBanner';
 import { RoundCourseHeading } from "../components/golfcall/RoundCourseHeading";
 import { RoundShareButton } from "../components/golfcall/RoundShareButton";
@@ -182,9 +183,9 @@ export function GolfCallDetail() {
   const handleJoin = joinRound;
 
   return (
-    <div className="flex flex-col gap-6 pb-6">
+    <div className={roundDetailLayoutClass}>
       <div className="flex items-center justify-between">
-        <button onClick={() => goBack(navigate, findTabPath("rounds"))} className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800">
+        <button onClick={() => goBack(navigate, findTabPath("rounds"))} className={roundDetailBackClass}>
           <ArrowLeft size={16} /> {t("golfCallDetail.back")}
         </button>
         {!isDemo && !isHost && (
@@ -216,7 +217,7 @@ export function GolfCallDetail() {
       <RoundVenueBanner courseId={call.courseId} name={call.course} />
 
       <div>
-        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <div className={roundDetailBadgesClass}>
           {isCancelled && <Badge tone="rose">{t("golfCallDetail.statusCancelled")}</Badge>}
           {isCompleted && <Badge tone="slate">{t("golfCallDetail.statusCompleted")}</Badge>}
           {!isCompleted && !isCancelled && (
@@ -254,17 +255,17 @@ export function GolfCallDetail() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-slate-100 bg-white p-4">
-          <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+      <div className={roundDetailInfoGridClass}>
+        <div className={roundDetailPanelClass}>
+          <p className={roundDetailCaptionClass}>
             <CalendarDays size={12} /> {t("golfCallDetail.when")}
           </p>
           <p className="mt-1 font-bold text-slate-800">{formatDate(call.dateISO, locale, t)}</p>
           <p className="text-sm text-slate-500">{formatRoundTimeLabel(call.timeLabel, locale)}</p>
           {!isDemo && <p className="mt-1 text-[11px] leading-tight text-slate-400">{t("golfCallDetail.teeTimeDisclaimer")}</p>}
         </div>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4">
-          <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <div className={roundDetailPanelClass}>
+          <p className={roundDetailCaptionClass}>
             <Wallet size={12} /> {t("golfCallDetail.estimatedPrice")}
           </p>
           <p className="mt-1 font-bold text-slate-800">
@@ -278,8 +279,8 @@ export function GolfCallDetail() {
           claim ("Booked · Host reported") or "not provided"; never shown on
           cancelled, completed or past rounds (lib/bookingStatus.ts). */}
       {booking.visible && (
-        <section aria-label={t("booking.label")} className="rounded-2xl border border-slate-100 bg-white p-4">
-          <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <section aria-label={t("booking.label")} className={roundDetailPanelClass}>
+          <p className={roundDetailCaptionClass}>
             <ClipboardList size={12} aria-hidden /> {t("booking.label")}
           </p>
           {booking.showClaim ? (
