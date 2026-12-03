@@ -358,7 +358,7 @@ export function Profile() {
                 {isAdmin && (
                   <>
                     <ProfileRow icon={<ShieldCheck size={16} />} label="Coach Reviewers" onClick={() => openFromMenu("/admin/coach-reviewers")} />
-                    <ProfileRow icon={<LayoutDashboard size={16} />} label="Platform Dashboard" onClick={() => openFromMenu("/admin/dashboard")} />
+                    <ProfileRow icon={<LayoutDashboard size={16} />} label="Admin Hub" onClick={() => openFromMenu("/admin/dashboard")} />
                   </>
                 )}
               </ProfileSection>

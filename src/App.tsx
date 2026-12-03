@@ -478,10 +478,8 @@ export default function App() {
                   <Route path="/community/:id" element={<PostDetail />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
                   <Route path="/coach-reviews" element={<CoachReviewQueue />} />
-                  {/* Not linked from any nav — reachable only by a direct
-                      hit, and gated on the caller's own admin role inside
-                      the page itself (re-verified server-side by every RPC
-                      it calls). */}
+                  {/* Listed in admin-only navigation. Pages check the admin role;
+                      data RPCs enforce it at the backend. */}
                   <Route path="/admin/coach-reviewers" element={<AdminReviewers />} />
                   <Route path="/admin/dashboard" element={<AdminDashboard />} />
                   {/* Tee Times was removed (2026-11-16); old links land on the course list. */}

@@ -7,7 +7,7 @@ import { AnalyticsPanel } from "../components/admin/AnalyticsPanel";
 import { fmtAgo } from "../lib/adminAnalytics";
 import { useLiveRefresh } from "../lib/useLiveRefresh";
 import type { RefreshOutcome } from "../lib/useLiveRefresh";
-import { Bell, Calendar, Flag, LayoutGrid, MessageSquare, Smartphone, TrendingDown, TrendingUp, Trophy, Wand2 } from "lucide-react";
+import { ArrowUpRight, Bell, Calendar, Flag, LayoutGrid, MessageSquare, ShieldCheck, Smartphone, TrendingDown, TrendingUp, Trophy, Users, Wand2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useRoles } from "../lib/useRoles";
 import { ReportChatImages } from "../components/admin/ReportChatImages";
@@ -283,11 +283,30 @@ function personLabel(name: string | null, username: string | null) {
   return `${name ?? "Unknown"}${username ? ` (@${username})` : ""}`;
 }
 
+const HUB_SECTIONS = [
+  { id: "analytics", label: "Analytics", detail: "Golfer activity and growth", icon: LayoutGrid },
+  { id: "golfers", label: "Golfers", detail: "Search registered accounts", icon: Users },
+  { id: "safety", label: "Safety & moderation", detail: "Flags, reports and audit history", icon: ShieldCheck },
+  { id: "rounds", label: "Rounds", detail: "Course round stats and booking evidence", icon: Calendar },
+  { id: "community", label: "Community", detail: "Posts and engagement", icon: MessageSquare },
+  { id: "caddie", label: "Caddie", detail: "Swing analysis usage and failures", icon: Wand2 },
+  { id: "notifications", label: "Notifications", detail: "Messaging and push health", icon: Bell },
+] as const;
+
 export function AdminDashboard() {
   const { isDemo, authUser } = useAuth();
-  const selfId = authUser?.id ?? null;
-  const { isAdmin, loading: rolesLoading } = useRoles();
+  if (isDemo || !authUser) return <Navigate to="/" replace />;
+  // Reset role checks and dashboard state when the signed-in account changes.
+  return <AdminDashboardGate key={authUser.id} selfId={authUser.id} />;
+}
 
+function AdminDashboardGate({ selfId }: { selfId: string }) {
+  const { isAdmin, loading } = useRoles();
+  if (loading) return null;
+  return isAdmin ? <AdminDashboardContent selfId={selfId} /> : <Navigate to="/" replace />;
+}
+
+function AdminDashboardContent({ selfId }: { selfId: string }) {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [caddieStats, setCaddieStats] = useState<CaddieStats | null>(null);
   const [caddieAnalyses, setCaddieAnalyses] = useState<CaddieAnalysisRow[]>([]);
@@ -392,7 +411,7 @@ export function AdminDashboard() {
   // Totals and lists below the analytics panel refresh quietly every 60 s
   // while the page is visible (same scheduler as the panel).
   const silentLoad = useCallback(() => load({ silent: true }), [load]);
-  const totalsLive = useLiveRefresh(silentLoad, { enabled: isAdmin && !isDemo, intervalMs: 60_000 });
+  const totalsLive = useLiveRefresh(silentLoad, { enabled: true, intervalMs: 60_000 });
   const retryAll = () => void totalsLive.refreshNow();
 
   const retryReports = useCallback(async () => {
@@ -420,10 +439,6 @@ export function AdminDashboard() {
     setUpdatingReportId(null);
   }, []);
 
-  if (isDemo) return <Navigate to="/" replace />;
-  if (!rolesLoading && !isAdmin) return <Navigate to="/" replace />;
-  if (rolesLoading) return null;
-
   // Never offer "Suspend" on yourself or another admin (the server refuses
   // both too: admin_suspend_user, 22023).
   const adminIds = new Set(users.filter((u) => u.is_admin).map((u) => u.id));
@@ -437,16 +452,38 @@ export function AdminDashboard() {
 
   return (
     <div className="flex flex-col gap-8 pb-10">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Platform Dashboard</h1>
-        <p className="text-sm text-slate-500">Real golfer activity first; moderation and all-time totals below.</p>
+      <header className="rounded-3xl bg-fairway-900 px-5 py-6 text-white sm:px-8 sm:py-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-white/75">GolfMe operations</p>
+        <h1 className="mt-1 text-3xl font-bold">Admin Hub</h1>
+        <p className="mt-1 text-sm text-white/85">Manage GolfMe from one place.</p>
+      </header>
+
+      <nav aria-label="Admin tools" className="grid grid-cols-1 gap-2 min-[375px]:grid-cols-2 lg:grid-cols-3">
+        {HUB_SECTIONS.map(({ id, label, detail, icon: Icon }) => (
+          <a key={id} href={`#hub-${id}`} className="flex min-w-0 items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 hover:border-fairway-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fairway-600">
+            <Icon size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-fairway-700" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-slate-900">{label}</span>
+              <span className="mt-0.5 block text-xs text-slate-600">{detail}</span>
+            </span>
+            <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-slate-500" />
+          </a>
+        ))}
+        <Link to="/admin/coach-reviewers" className="flex min-w-0 items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 hover:border-fairway-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fairway-600">
+          <ShieldCheck size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-fairway-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-slate-900">Coach reviewers</span>
+            <span className="mt-0.5 block text-xs text-slate-600">Manage reviewer access</span>
+          </span>
+          <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-slate-500" />
+        </Link>
+      </nav>
+
+      <div id="hub-analytics" className="scroll-mt-28" tabIndex={-1}>
+        <AnalyticsPanel />
       </div>
 
-      <AnalyticsPanel />
-
-      <BookingEvidenceReview />
-
-      <section className="flex flex-col gap-3">
+      <section id="hub-safety" className="flex scroll-mt-28 flex-col gap-3" tabIndex={-1}>
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
             <Flag size={15} className="text-fairway-600" /> Reports
@@ -654,15 +691,17 @@ export function AdminDashboard() {
         ) : null}
       </section>
 
-      <RegisteredUsersSection
-        users={users}
-        loading={loading}
-        error={loadErrors.admin_list_users
-          ? <SectionError what="users" message={loadErrors.admin_list_users} onRetry={retryAll} />
-          : null}
-      />
+      <div id="hub-golfers" className="scroll-mt-28" tabIndex={-1}>
+        <RegisteredUsersSection
+          users={users}
+          loading={loading}
+          error={loadErrors.admin_list_users
+            ? <SectionError what="users" message={loadErrors.admin_list_users} onRetry={retryAll} />
+            : null}
+        />
+      </div>
 
-      <section className="flex flex-col gap-3">
+      <section id="hub-caddie" className="flex scroll-mt-28 flex-col gap-3" tabIndex={-1}>
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
             <Wand2 size={15} className="text-fairway-600" /> Caddie Usage (all accounts)
@@ -801,7 +840,7 @@ export function AdminDashboard() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section id="hub-rounds" className="flex scroll-mt-28 flex-col gap-3" tabIndex={-1}>
         <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
           <Calendar size={15} className="text-fairway-600" /> Golf Calls (all accounts)
         </h2>
@@ -845,9 +884,10 @@ export function AdminDashboard() {
             </div>
           </>
         )}
+        <BookingEvidenceReview />
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section id="hub-community" className="flex scroll-mt-28 flex-col gap-3" tabIndex={-1}>
         <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
           <MessageSquare size={15} className="text-fairway-600" /> Community (all accounts)
         </h2>
@@ -930,7 +970,7 @@ export function AdminDashboard() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section id="hub-notifications" className="flex scroll-mt-28 flex-col gap-3" tabIndex={-1}>
         <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
           <Bell size={15} className="text-fairway-600" /> Messaging &amp; Notifications (all accounts)
         </h2>

@@ -1,3 +1,7 @@
+## December 3: Admin Hub (local candidate)
+
+The existing admin dashboard now has a mobile-friendly directory for analytics, golfers, safety and moderation, course rounds and booking evidence, Community, Caddie, notifications and coach reviewers. Me → Admin Hub keeps the existing destination. The dashboard mounts after the existing admin-role check, and account switches reset its state. No new permissions, private data sources, admin actions, database changes or deployment. Announcement publishing and simulator operations are not part of this pass.
+
 ## December 3: Caddie wrong-person safeguard (local candidate)
 
 The existing Roboflow workflow emits a single pose per frame, with no durable subject identity. The assessment now checks that the visual golfer and pose agree before saving coaching, overlay, or a score. If people are visibly separated, the server cross-checks the reported golfer region against sampled torso points; conflicting, uncertain, or insufficient evidence uses the localized re-film state and does not charge a delivered-analysis slot. No schema, auth, provider, or native changes. Does not reconstruct a missing pose, offer manual selection, or revise past scores.
