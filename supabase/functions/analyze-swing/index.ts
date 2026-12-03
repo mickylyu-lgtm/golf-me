@@ -219,7 +219,7 @@ const PREPROCESSING_VERSION = preprocessingVersion([
   `dense${ADAPTIVE_DENSE_SAMPLING_ENABLED ? `${DENSE_IMPACT_FPS}@${DENSE_IMPACT_WINDOW_SECONDS}` : "off"}`,
   `gate${POSE_PRESENCE_MIN_RATIO}`,
   `max${MAX_ANALYSIS_FRAMES}`,
-  "subject-band-v1",
+  "subject-band-v2",
 ]);
 
 const SUPPORTED_LOCALES = new Set(["en", "zh-CN", "zh-TW", "es", "ko", "ja"]);
@@ -555,6 +555,7 @@ interface TrustedPoseData {
     dense_impact_window_frames_analyzed: number;
     pose_pass: PosePassName;
     source_frame_width?: number;
+    subject_sample_window?: { start: number; end: number };
   };
   frames: TrustedFrame[];
   limitations: string[];
@@ -1695,6 +1696,7 @@ Deno.serve(async (req: Request) => {
           dense_impact_window_frames_analyzed: denseTrustedFrames.length,
           pose_pass: posePass,
           ...(sourceFrameWidth ? { source_frame_width: sourceFrameWidth } : {}),
+          subject_sample_window: { start: Math.min(...frames.map(f => f.timestampSeconds)), end: Math.max(...frames.map(f => f.timestampSeconds)) },
         },
         frames: allTrustedFrames,
         limitations:
@@ -1923,7 +1925,7 @@ Deno.serve(async (req: Request) => {
           throw hardFailure("pose_gate", "pose_not_found", "golfer verification: solo verdict conflicts with bystander evidence or is incomplete");
         }
         if (swingSubject === "isolated_with_bystander" &&
-            (visibleBystander !== true || !verifyIsolatedSwingSubject(golferBand, trustedPoseData.video.source_frame_width, trustedPoseData.frames))) {
+            (visibleBystander !== true || !verifyIsolatedSwingSubject(golferBand, trustedPoseData.video.source_frame_width, trustedPoseData.video.subject_sample_window, trustedPoseData.frames))) {
           throw hardFailure("pose_gate", "pose_not_found", "golfer verification: pose outside reported golfer region or insufficient evidence");
         }
         if (swingSubject !== "verified" && swingSubject !== "isolated_with_bystander") {
