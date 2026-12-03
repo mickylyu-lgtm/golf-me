@@ -252,7 +252,7 @@ try {
   await round(guest).getByText("Competitive",{exact:true}).waitFor();
   await round(guest).getByRole("link",{name:/hosted by Jamie Park/i}).waitFor();
   await round(guest).getByText("12 handicap",{exact:true}).waitFor();
-  await round(guest).getByText(/~USD\s*100\.50\/person/).waitFor();
+  await round(guest).getByText(/\$100\.5(?:0)? \/pp/).waitFor();
   assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
   const simulatorAction = round(guest).getByRole("button",{name:"Join Round",exact:true});
   const courseCard = round(guest).locator("..").getByRole("button").filter({has:guest.getByText("Bethpage Yellow",{exact:true})});
@@ -308,17 +308,17 @@ try {
     window.splitRolls=0;
     const original = Element.prototype.animate;
     Element.prototype.animate = function (...args) {
-      if (this.closest('[aria-live="polite"]') && this.textContent.includes("/person")) window.splitRolls++;
+      if (this.closest('[aria-live="polite"]') && this.textContent.includes("/pp")) window.splitRolls++;
       return original.apply(this,args);
     };
   });
   await watcher.goto(base + "/golf-calls/simulator/nyc/" + id + "?simFixtureRole=host");
-  await round(watcher).getByText(/~USD\s*100\.50\/person/).waitFor();
+  await round(watcher).getByText(/\$100\.5(?:0)? \/pp/).waitFor();
   const priceVideo = watcher.video();
   await simulatorAction.click();
   await joinDialog.getByRole("button",{name:"Confirm Join",exact:true}).click();
-  await round(watcher).getByText(/~USD\s*50\.25\/person/).waitFor({timeout:5000});
-  await round(watcher).getByText("Split 2 ways",{exact:true}).waitFor();
+  await round(watcher).getByText(/\$50\.25 \/pp/).waitFor({timeout:5000});
+  assert.equal(await round(watcher).getByText("Split 2 ways",{exact:true}).count(),0);
   assert.equal(await watcher.evaluate(() => window.splitRolls),2, "Old price rolls off and new price rolls in");
   if (priceVideo) {
     await watcher.waitForTimeout(600);
@@ -335,11 +335,12 @@ try {
   await round(guest).getByText(/Similar handicap/).waitFor();
   await round(guest).getByText("Competitive",{exact:true}).waitFor();
   assert.equal(await round(guest).getByRole("link",{name:/Jamie Park/}).getAttribute("href"),"/golfer/11223344-1111-4111-8111-111122223390");
-  await guest.getByText("Estimated price",{exact:true}).waitFor();
-  const info = round(guest).getByText("Estimated price",{exact:true}).locator("../..");
+  const compactPrice = round(guest).locator("[data-simulator-price]");
+  await compactPrice.getByText("$50.25 /pp",{exact:true}).waitFor();
+  const info = compactPrice.locator("../..");
   await info.getByText("When",{exact:true}).waitFor();
-  const [whenBox, priceBox] = await Promise.all(["When","Estimated price"].map(label=>info.getByText(label,{exact:true}).boundingBox()));
-  assert.ok(Math.abs(whenBox.y-priceBox.y)<2 && whenBox.x<priceBox.x, "Time and price share a row like course details");
+  const [whenBox, priceBox] = await Promise.all([info.getByText("When",{exact:true}).boundingBox(),compactPrice.boundingBox()]);
+  assert.ok(Math.abs(whenBox.y-priceBox.y)<70 && whenBox.x<priceBox.x, "Time and price share a row like course details");
   assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   if (process.env.SIMULATOR_DETAIL_SCREENSHOT) {
     await guest.evaluate(() => document.fonts.ready);

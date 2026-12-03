@@ -13,18 +13,19 @@ test("optional bay quotes use integer minor units; zero is distinct from missing
 });
 
 test("estimate the split from current players in the venue currency", () => {
-  assert.deepEqual(simulatorBayPriceParts(12000, 4, "nyc", "en-US"), {total:"USD 120.00",each:"USD 30.00"});
-  assert.match(simulatorBayPriceParts(10000, 3, "hk", "en-US")!.each, /HKD\s*33\.33/);
+  assert.deepEqual(simulatorBayPriceParts(12000, 4, "nyc", "en-US"), {total:"$120",each:"$30"});
+  assert.match(simulatorBayPriceParts(10000, 3, "hk", "en-US")!.each, /HK\$33\.33/);
   assert.equal(simulatorCurrency("edinburgh"), "GBP");
   assert.equal(simulatorCurrency("los-angeles"), "USD");
   assert.equal(simulatorCurrency("toronto"), "CAD");
   assert.equal(simulatorCurrency("sydney"), "AUD");
   assert.equal(simulatorCurrency("dubai"), "AED");
   assert.equal(simulatorCurrency("singapore"), "SGD");
-  assert.equal(simulatorBayPriceParts(12000, 1, "nyc", "en-US")!.each, "USD 120.00");
-  assert.equal(simulatorBayPriceParts(12000, 2, "nyc", "en-US")!.each, "USD 60.00");
-  assert.equal(simulatorBayPriceParts(12000, 3, "nyc", "en-US")!.each, "USD 40.00");
-  assert.equal(simulatorBayPriceParts(1, 2, "nyc", "en-US")!.each, "USD 0.01");
+  assert.equal(simulatorBayPriceParts(12000, 1, "nyc", "en-US")!.each, "$120");
+  assert.equal(simulatorBayPriceParts(12000, 2, "nyc", "en-US")!.each, "$60");
+  assert.equal(simulatorBayPriceParts(12000, 3, "nyc", "en-US")!.each, "$40");
+  assert.equal(simulatorBayPriceParts(10050, 1, "nyc", "en-US")!.each, "$100.50");
+  assert.equal(simulatorBayPriceParts(1, 2, "nyc", "en-US")!.each, "$0.01");
   assert.equal(simulatorBayPriceParts(12000, 0, "nyc", "en-US"), null);
   assert.equal(simulatorBayPriceParts(null, 4, "nyc", "en-US"), null);
   assert.equal(simulatorBayPriceParts(0, 4, "unknown" as never, "en-US"), null);

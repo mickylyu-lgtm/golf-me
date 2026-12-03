@@ -3,10 +3,11 @@ import { simulatorBayPriceParts } from "../../lib/simulatorPrice";
 import type { SimulatorCity } from "../../data/simulatorVenues";
 import { useLocale } from "../../i18n/LocaleContext";
 
-export function SimulatorBayPrice({ totalMinor, occupied, city }: {
+export function SimulatorBayPrice({ totalMinor, occupied, city, prominent = false }: {
   totalMinor?: number | null;
   occupied: number;
   city?: SimulatorCity;
+  prominent?: boolean;
 }) {
   const { t, locale } = useLocale();
   const price = simulatorBayPriceParts(totalMinor, occupied, city, locale);
@@ -38,11 +39,12 @@ export function SimulatorBayPrice({ totalMinor, occupied, city }: {
     return () => { old.cancel(); roll.cancel(); clear(); };
   }, [label, occupied, totalMinor, city, locale]);
   if (!price) return null;
-  return <div aria-live="polite" aria-atomic="true" className="space-y-0.5 text-xs text-slate-600">
+  return <div role="status" aria-live="polite" aria-atomic="true" data-simulator-price
+    className={prominent ? "w-full text-center text-[clamp(1rem,5.4vw,1.5rem)] leading-tight" : "text-sm"}>
+    <span className="sr-only">{t("golfCallDetail.estimatedPrice")}: </span>
     <p className="relative overflow-hidden font-bold text-fairway-800 tabular-nums">
       <span ref={value} className="inline-block">{label}</span>
       <span ref={outgoing} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 opacity-0" />
     </p>
-    {occupied>1 && <p>{t("simulator.priceSplit", { count:occupied })}</p>}
   </div>;
 }

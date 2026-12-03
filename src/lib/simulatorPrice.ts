@@ -16,6 +16,9 @@ export function parseSimulatorBayPrice(raw: string): number | null {
 export function simulatorBayPriceParts(totalMinor: number | null | undefined, occupied: number, city: SimulatorCity | undefined, locale: string) {
   if (totalMinor == null || !Number.isInteger(totalMinor) || totalMinor < 0 || totalMinor > SIMULATOR_BAY_PRICE_MAX_MINOR ||
       !city || !Object.hasOwn(simulatorMetro,city) || !Number.isInteger(occupied) || occupied < 1 || occupied > 6) return null;
-  const formatter = new Intl.NumberFormat(locale, { style:"currency", currency:simulatorCurrency(city), currencyDisplay:"code" });
-  return { total:formatter.format(totalMinor / 100), each:formatter.format(Math.round(totalMinor / occupied) / 100) };
+  const money = (minor: number) => new Intl.NumberFormat(locale, {
+    style:"currency", currency:simulatorCurrency(city), currencyDisplay:"symbol",
+    minimumFractionDigits:minor % 100 === 0 ? 0 : 2, maximumFractionDigits:2,
+  }).format(minor / 100);
+  return { total:money(totalMinor), each:money(Math.round(totalMinor / occupied)) };
 }
