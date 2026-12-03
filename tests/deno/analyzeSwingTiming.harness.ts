@@ -116,6 +116,7 @@ const kp = { x: 100, y: 200, confidence: 0.9, metric_reliable: true };
 const phase = { timestamp_seconds: 0.5, confidence: "medium" };
 const analysisText = JSON.stringify({
   swing_subject: "verified",
+  visible_bystander: false,
   summary: "Solid swing.",
   camera_angle: "face_on",
   strengths: ["Balance"],

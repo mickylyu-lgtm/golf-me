@@ -76,6 +76,7 @@ const roboflowOk = () =>
 const phase = { timestamp_seconds: 0.5, confidence: "medium" };
 const analysisText = JSON.stringify({
   swing_subject: "verified",
+  visible_bystander: false,
   summary: "Solid swing.",
   camera_angle: "face_on",
   strengths: ["Balance"],
@@ -542,6 +543,20 @@ Deno.test("golfer verification cannot be skipped by omitting the field", async (
   assertEquals(fake.charges.length, 0, "no delivered-analysis charge");
 });
 
+Deno.test("a visible bystander cannot bypass the golfer band check with a solo verdict", async () => {
+  const feedback = { ...JSON.parse(analysisText), visible_bystander: true };
+  reset({
+    "gemini-generate": () => json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify(feedback) }] }, finishReason: "STOP" }],
+    }),
+  });
+  await newJob();
+  const row = onlyRow();
+  assertEquals([row.status, row.failure_category, row.failure_retryable], ["failed", "pose_not_found", false], "contradictory verdict");
+  assertEquals(row.analysis_json ?? null, null, "no coaching saved");
+  assertEquals(fake.charges.length, 0, "no delivered-analysis charge");
+});
+
 for (const subjectX of [250, 430]) {
   const expected = subjectX === 250 ? "complete" : "failed";
   Deno.test(`two-person clip: separately reported golfer band yields ${expected} for pose x=${subjectX}`, async () => {
@@ -563,6 +578,7 @@ for (const subjectX of [250, 430]) {
         candidates: [{ content: { parts: [{ text: JSON.stringify({
           ...JSON.parse(analysisText),
           swing_subject: "isolated_with_bystander",
+          visible_bystander: true,
           golfer_horizontal_band: { left: 37, right: 62 },
         }) }] }, finishReason: "STOP" }],
       }),

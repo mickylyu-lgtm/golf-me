@@ -312,8 +312,9 @@ function buildResponseSchema(localeName: string) {
       swing_subject: {
         type: "STRING",
         enum: ["verified", "isolated_with_bystander", "multiple_people", "pose_mismatch", "uncertain"],
-        description: "Verify against the actual video first. Verified only for one clearly visible golfer with nobody else near the swing and matching pose throughout. Isolated_with_bystander only if the swinging golfer and everybody else remain in separate horizontal regions and the pose appears to match. Multiple people if people cross or cannot be kept apart. Pose mismatch if the pose is on a different person or switches people. Uncertain if the golfer or pose assignment cannot be verified. Do not pick the largest or most central person by default.",
+        description: "Verify against the actual video first. Verified only if the swinging golfer is the only visible person anywhere in the clip and the pose matches throughout. Any visible bystander, even far from the golfer, disallows verified. Isolated_with_bystander only if the swinging golfer and everybody else remain in separate horizontal regions and the pose appears to match. Multiple people if people cross or cannot be kept apart. Pose mismatch if the pose is on a different person or switches people. Uncertain if the golfer or pose assignment cannot be verified. Do not pick the largest or most central person by default.",
       },
+      visible_bystander: { type: "BOOLEAN", description: "True if any other person is visible at any time, including far away, briefly at the edge, or outside the swing area. Inspect the clip independently of the pose." },
       golfer_horizontal_band: {
         type: "OBJECT",
         nullable: true,
@@ -416,7 +417,7 @@ function buildResponseSchema(localeName: string) {
         },
       },
     },
-    required: ["swing_subject", "summary", "camera_angle", "strengths", "work_on", "focus", "drill", "limitations", "phases", "score"],
+    required: ["swing_subject", "visible_bystander", "summary", "camera_angle", "strengths", "work_on", "focus", "drill", "limitations", "phases", "score"],
   };
 }
 
@@ -1829,7 +1830,7 @@ Deno.serve(async (req: Request) => {
       const userPromptParts = [
         row.swing_type ? `The golfer says this is a: ${row.swing_type}.` : "",
         `Remember: respond in ${localeName} (see the system instruction's language requirement).`,
-        "Before coaching, watch who actually swings the club. Compare that golfer with the pose track from address through follow-through, including anyone walking through or standing near the golfer. Pose confidence only means a body was detected; it does not identify the golfer. Set verified only when there is one clear golfer, nobody else near the swing, and the pose consistently matches that person. If a bystander is present but consistently stays outside the golfer's torso band, use isolated_with_bystander and report golfer_horizontal_band from the video alone. The band must cover the swinging golfer's shoulders and hips throughout the swing, not the pose position, using 0–100 from the picture's left edge to right edge. If people cross, the pose follows the wrong person or changes people, or you cannot tell, report multiple_people, pose_mismatch or uncertain. Do not infer the subject from the pose alone.",
+        "Before coaching, watch who actually swings the club. Compare that golfer with the pose track from address through follow-through, including anyone walking through or standing near the golfer. Pose confidence only means a body was detected; it does not identify the golfer. Set visible_bystander to true if any other person is visible anywhere in any frame, however briefly or far away. Set verified only when the golfer is the only visible person throughout and the pose consistently matches. If a bystander is present but consistently stays outside the golfer's torso band, use isolated_with_bystander and report golfer_horizontal_band from the video alone. The band must cover the swinging golfer's shoulders and hips throughout the swing, not the pose position, using 0–100 from the picture's left edge to right edge. If people cross, the pose follows the wrong person or changes people, or you cannot tell, report multiple_people, pose_mismatch or uncertain. Do not infer the subject from the pose alone.",
         "Use TRUSTED_POSE_DATA as evidence for body-position claims and phase timestamps only after the subject is verified.",
         `TRUSTED_POSE_DATA: ${JSON.stringify(trustedPoseData)}`,
       ]
@@ -1909,7 +1910,7 @@ Deno.serve(async (req: Request) => {
           // Never the SyntaxError's message: it quotes the model's text.
           throw new StepError({ stage: "output_validation", category: "model_output_invalid", retryable: true, detail: `JSON parse failed, ${finish}` });
         }
-        const { swing_subject: swingSubject, golfer_horizontal_band: golferBand, ...feedback } = response && typeof response === "object" && !Array.isArray(response)
+        const { swing_subject: swingSubject, visible_bystander: visibleBystander, golfer_horizontal_band: golferBand, ...feedback } = response && typeof response === "object" && !Array.isArray(response)
           ? response as Record<string, unknown>
           : {};
         if (swingSubject === "multiple_people" || swingSubject === "pose_mismatch" || swingSubject === "uncertain") {
@@ -1918,8 +1919,11 @@ Deno.serve(async (req: Request) => {
           // actionable re-film state and keep the model's assessment private.
           throw hardFailure("pose_gate", "pose_not_found", `golfer verification: ${swingSubject}`);
         }
+        if (swingSubject === "verified" && (visibleBystander !== false || golferBand != null)) {
+          throw hardFailure("pose_gate", "pose_not_found", "golfer verification: solo verdict conflicts with bystander evidence or is incomplete");
+        }
         if (swingSubject === "isolated_with_bystander" &&
-            !verifyIsolatedSwingSubject(golferBand, trustedPoseData.video.source_frame_width, trustedPoseData.frames)) {
+            (visibleBystander !== true || !verifyIsolatedSwingSubject(golferBand, trustedPoseData.video.source_frame_width, trustedPoseData.frames))) {
           throw hardFailure("pose_gate", "pose_not_found", "golfer verification: pose outside reported golfer region or insufficient evidence");
         }
         if (swingSubject !== "verified" && swingSubject !== "isolated_with_bystander") {
