@@ -8,7 +8,7 @@ import { tutorialTestPlugin } from "./tutorial-test-plugin.mjs";
 
 process.env.VITE_SUPABASE_URL = "http://127.0.0.1:9";
 process.env.VITE_SUPABASE_ANON_KEY = "dummy";
-const liveFixture = { round: null, joined: false };
+const liveFixture = { round: null, joined: false, joinCalls: 0 };
 const server = await createServer({
   server: {host:"127.0.0.1",port:0,fs:{allow:[process.cwd(),resolve(dirname(fileURLToPath(import.meta.resolve("vite/package.json"))),"../..")]}},
   plugins: [tutorialTestPlugin(), {
@@ -33,6 +33,7 @@ const server = await createServer({
             own_recovery_label: role === "host" || liveFixture.joined ? "blue-1" : null,
           }] : [];
         } else if (name === "join_simulator_session" && role === "guest" && args.session_id === liveFixture.round?.id) {
+          liveFixture.joinCalls += 1;
           liveFixture.joined = true;
         } else if (name === "leave_simulator_session" && role === "guest" && args.session_id === liveFixture.round?.id) {
           liveFixture.joined = false;
@@ -237,7 +238,7 @@ try {
   await round(guest).getByText(/~USD\s*50\.25 each if all 2 spots fill/).waitFor();
   await round(guest).getByText(/USD\s*100\.50 total/).waitFor();
   assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
-  const simulatorAction = round(guest).getByRole("button",{name:"View round",exact:true});
+  const simulatorAction = round(guest).getByRole("button",{name:"Join Round",exact:true});
   const courseCard = round(guest).locator("..").getByRole("button").filter({has:guest.getByText("Bethpage Yellow",{exact:true})});
   const courseAction = courseCard.getByRole("button",{name:"Join Round",exact:true});
   await courseAction.waitFor();
@@ -273,14 +274,22 @@ try {
   }
   assert.equal(liveFixture.joined,false);
   await simulatorAction.press("Enter");
+  const joinDialog = guest.getByRole("dialog",{name:"You're joining",exact:true});
+  await joinDialog.getByText(/GolfMe does not reserve bays/).waitFor();
+  assert.equal(liveFixture.joinCalls,0);
+  await joinDialog.getByRole("button",{name:"Cancel",exact:true}).click();
+  await joinDialog.waitFor({state:"hidden"});
+  assert.equal(liveFixture.joinCalls,0);
+  await simulatorAction.click();
+  await joinDialog.getByRole("button",{name:"Confirm Join",exact:true}).click();
   await guest.waitForURL("**/golf-calls/simulator/nyc/*");
-  await guest.getByText("GolfMe group (1/2)",{exact:true}).waitFor();
+  await guest.getByText("GolfMe group (2/2)",{exact:true}).waitFor();
+  assert.equal(liveFixture.joinCalls,1);
   await guest.getByText("Estimated price",{exact:true}).waitFor();
   if (process.env.SIMULATOR_DETAIL_SCREENSHOT) {
     await guest.evaluate(() => document.fonts.ready);
     await guest.screenshot({path:process.env.SIMULATOR_DETAIL_SCREENSHOT,animations:"disabled"});
   }
-  await round(guest).getByRole("button",{name:"Join session",exact:true}).click();
   await round(guest).getByRole("button",{name:"Leave session",exact:true}).waitFor();
   assert.equal(liveFixture.joined,true);
   await guest.reload();

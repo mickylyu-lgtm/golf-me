@@ -363,8 +363,8 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
           {otherRounds.map((call) => (
             <GolfCallCard key={call.id} call={call} showType matchPreferences={isMatched ? effectivePrefs : undefined} />
           ))}
-          {otherSimulatorRows.map((row) => (
-            <SimulatorRoundListCard key={`sim-${row.id}`} row={row} />
+          {hostedApi && otherSimulatorRows.map((row) => (
+            <SimulatorRoundListCard key={`sim-${row.id}`} row={row} api={hostedApi} actorId={authUser?.id} />
           ))}
         </div>
       )}
