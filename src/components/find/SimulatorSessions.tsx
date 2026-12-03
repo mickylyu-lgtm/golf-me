@@ -113,7 +113,7 @@ export function SimulatorSessions({api,locationLabel,initialHosting=false,actorI
  </fieldset>
  <label className="flex gap-3 text-sm"><input type="checkbox" required disabled={busy}/><span>{t("simulator.ack")} {t("simulator.hostProfileNotice")}</span></label><button disabled={busy} className={field}>{busy?t("simulator.saving"):t("simulator.post")}</button></form>:<><button className={field} disabled={busy} onClick={()=>setHosting(true)}>{t("simulator.host")}</button><button className={field} disabled={busy} onClick={()=>void act(refresh,t("simulator.refreshed"))}>{t("simulator.refresh")}</button>{visibleRows.length===0&&<p>{t("simulator.empty",{area:locationLabel})}</p>}{visibleRows.map(row => {
   if (discoveryOnly) return <HostedSimulatorRound key={row.id} row={row} api={api} actorId={actorId} onCancelled={() => void refresh().catch(() => {})} />;
-  return <SimulatorSessionCard key={row.id} row={row} api={api} actions={row.is_host
+  return <SimulatorSessionCard key={row.id} row={row} actions={row.is_host
     ? <button className={field} disabled={busy} onClick={()=>{if(city)setCancelTarget({id:row.id,city})}}>{t("simulator.cancel")}</button>
     : row.joined
       ? <button className={field} disabled={busy} onClick={()=>void act(()=>api.leave(row.id),t("simulator.left"))}>{t("simulator.leave")}</button>

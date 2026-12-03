@@ -238,6 +238,7 @@ try {
   await round(host).getByRole("link",{name:"View round",exact:true}).click();
   await host.waitForURL("**/golf-calls/simulator/nyc/*");
   await round(host).getByRole("button",{name:"Cancel session",exact:true}).waitFor();
+  assert.equal(await round(host).getByRole("button",{name:"Recovery code",exact:true}).count(),0);
   for (const area of ["Hong Kong", "Reykjavik", "New York"]) {
     await guest.goto(base + "/find?tab=rounds&loc=" + encodeURIComponent(area) + "&simFixtureRole=guest");
     const guestNotice=guest.locator('section[aria-labelledby="whats-new-title"]').getByRole("button",{name:"Close",exact:true});
@@ -301,6 +302,8 @@ try {
   await guest.waitForURL("**/golf-calls/simulator/nyc/*");
   await guest.getByText("GolfMe group (2/2)",{exact:true}).waitFor();
   assert.equal(liveFixture.joinCalls,1);
+  assert.equal(await round(guest).getByRole("button",{name:"Recovery code",exact:true}).count(),0);
+  assert.equal(await round(guest).locator("figure img").count(),0, "Never substitute a reference photo for an unverified venue");
   await round(guest).getByText(/Same golf vibe/).waitFor();
   await round(guest).getByText(/Similar handicap/).waitFor();
   await round(guest).getByText("Competitive",{exact:true}).waitFor();

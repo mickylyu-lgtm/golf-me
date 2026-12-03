@@ -3,13 +3,10 @@ import type { ReactNode } from "react";
 import { simulatorVenues } from "../../data/simulatorVenues";
 import { useLocale } from "../../i18n/LocaleContext";
 import { isSimulatorRecoveryLabel, type SimulatorSession } from "../../lib/simulatorSessions";
-import type { SimulatorApi } from "../../lib/simulatorApiContext";
-import { SimulatorRecoveryCode } from "./SimulatorRecoveryCode";
 import { simulatorLabelText } from "./SimulatorLabelSelect";
 
-export function SimulatorSessionCard({ row, api, actions }: {
+export function SimulatorSessionCard({ row, actions }: {
   row: SimulatorSession;
-  api: SimulatorApi;
   actions: ReactNode;
 }) {
   const { t, locale } = useLocale();
@@ -24,19 +21,18 @@ export function SimulatorSessionCard({ row, api, actions }: {
         <p>{t("simulator.occupancy", { occupied: row.occupied, capacity: row.capacity })}</p>
           <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
         {actions}
-        {(row.joined || row.is_host) && <SimulatorSessionRecovery row={row} api={api} />}
+        {(row.joined || row.is_host) && <SimulatorSessionRecovery row={row} />}
       </div>
     </article>
   );
 }
 
-export function SimulatorSessionRecovery({row, api}: {row: SimulatorSession; api: SimulatorApi}) {
+export function SimulatorSessionRecovery({row}: {row: SimulatorSession}) {
   const {t} = useLocale();
   return (
     <details className="mt-3 text-sm text-slate-600">
       <summary className="cursor-pointer font-medium">{t("simulator.manageThisSession")}</summary>
       {isSimulatorRecoveryLabel(row.own_recovery_label) && <p className="mt-2">{t("simulator.labelReminder", { label: simulatorLabelText(row.own_recovery_label, t) })}</p>}
-      <SimulatorRecoveryCode api={api} sessionId={row.id} />
     </details>
   );
 }

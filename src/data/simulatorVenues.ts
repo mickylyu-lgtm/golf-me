@@ -3,7 +3,10 @@ import { haversineMiles, type GeoPoint, type PlayingArea } from "../lib/geo.ts";
 // Official location pages checked 2026-11-19 and 2026-11-28; reference catalog, not booking inventory.
 export const simulatorMetro = {"nyc":{"timezone":"America/New_York","currency":"USD"},"hk":{"timezone":"Asia/Hong_Kong","currency":"HKD"},"london":{"timezone":"Europe/London","currency":"GBP"},"manchester":{"timezone":"Europe/London","currency":"GBP"},"edinburgh":{"timezone":"Europe/London","currency":"GBP"},"los-angeles":{"timezone":"America/Los_Angeles","currency":"USD"},"san-francisco":{"timezone":"America/Los_Angeles","currency":"USD"},"seattle":{"timezone":"America/Los_Angeles","currency":"USD"},"boston":{"timezone":"America/New_York","currency":"USD"},"chicago":{"timezone":"America/Chicago","currency":"USD"},"washington-dc":{"timezone":"America/New_York","currency":"USD"},"philadelphia":{"timezone":"America/New_York","currency":"USD"},"toronto":{"timezone":"America/Toronto","currency":"CAD"},"singapore":{"timezone":"Asia/Singapore","currency":"SGD"},"sydney":{"timezone":"Australia/Sydney","currency":"AUD"},"dubai":{"timezone":"Asia/Dubai","currency":"AED"}} as const;
 export type SimulatorCity = keyof typeof simulatorMetro;
-export interface SimulatorVenue { id: string; name: string; area: string; address: string; url: string; city: SimulatorCity; timezone: string; coordinates: GeoPoint; maxGroupSize?: 2 | 3 | 6 }
+export interface SimulatorVenue { id: string; name: string; area: string; address: string; url: string; city: SimulatorCity; timezone: string; coordinates: GeoPoint; maxGroupSize?: 2 | 3 | 6;
+  // Exact-location interior only. Store a local asset after confirming reuse rights.
+  interiorPhoto?: { src: `/simulators/${string}`; credit?: string };
+}
 const hkUrl = "https://www.golfzonhk.com/contact-us/";
 // Coordinates: NYC Planning GeoSearch and Hong Kong Digital Policy Office Address Lookup Service.
 export const simulatorVenues: SimulatorVenue[] = [

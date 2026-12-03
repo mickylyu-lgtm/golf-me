@@ -9,7 +9,6 @@ import { simulatorVenues } from "../../data/simulatorVenues";
 import { useLocale } from "../../i18n/LocaleContext";
 import type { SimulatorApi } from "../../lib/simulatorApiContext";
 import { joinSimulatorRound, type SimulatorRecoveryLabel, type SimulatorSession } from "../../lib/simulatorSessions";
-import { SimulatorRecoveryCode } from "./SimulatorRecoveryCode";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { RoundTypeLabel, ViewRoundText, roundPreviewActionClass, roundPreviewBodyClass, roundPreviewClass, roundPreviewDateClass, roundPreviewTitleClass } from "../golfcall/RoundPreviewStyle";
@@ -92,6 +91,15 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
   return (
     <>
       {detail ? <article data-session-id={row.id} className={roundDetailLayoutClass}>
+        {venue?.interiorPhoto && (
+          <figure className="overflow-hidden rounded-2xl border border-slate-200">
+            <img src={venue.interiorPhoto.src} alt={title} width={1080} height={540}
+              className="aspect-[2/1] w-full object-cover" />
+            {venue.interiorPhoto.credit && <figcaption className="px-3 py-1.5 text-right text-xs text-slate-500">
+              {venue.interiorPhoto.credit}
+            </figcaption>}
+          </figure>
+        )}
         <header>
           <div className={roundDetailBadgesClass}>
             <Badge tone={full ? "slate" : openSpots === 1 ? "sun" : "fairway"}>
@@ -147,7 +155,6 @@ export function HostedSimulatorRound({ api, row, actorId, onCancelled, onChanged
             {t(joined ? "simulator.leave" : full ? "simulator.full" : "golfCallDetail.joinRound")}
           </Button>
         )}
-        {(row.is_host || (joined && row.joined)) && <SimulatorRecoveryCode api={api} sessionId={row.id} />}
       </article> : <article className={roundPreviewClass + " w-full"} data-session-id={row.id}>
         <div className={roundPreviewBodyClass}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

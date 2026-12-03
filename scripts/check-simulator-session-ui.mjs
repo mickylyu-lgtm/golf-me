@@ -121,6 +121,7 @@ try {
       assert.equal(await privateLabel.isVisible(),false);
       await firstRow.getByText("Manage this session",{exact:true}).click();
       await privateLabel.waitFor();
+      assert.equal(await firstRow.getByRole("button",{name:"Recovery code",exact:true}).count(),0);
       await firstRow.getByRole("button",{name:"Leave session",exact:true}).click();
       await firstRow.getByRole("button",{name:"Join session",exact:true}).waitFor();
       assert.equal(await firstRow.getByText("Your private label: Blue 2.",{exact:true}).count(),0);
