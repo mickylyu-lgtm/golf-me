@@ -7,6 +7,7 @@ import { useRealRounds } from "../context/RealRoundsContext";
 import { useLocale } from "../i18n/LocaleContext";
 import { RoundStripCard } from "../components/golfcall/RoundStripCard";
 import { GolfCallCard } from "../components/golfcall/GolfCallCard";
+import { SimulatorRoundListCard } from "../components/find/SimulatorRoundListCard";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { LoadErrorState, StaleDataNotice } from "../components/ui/LoadStates";
@@ -358,13 +359,12 @@ export function GolfCalls({ embedded = false, showHostedSimulators = false }: Go
         )
       ) : null}
       {(otherRounds.length > 0 || otherSimulatorRows.length > 0) && (
-        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
           {otherRounds.map((call) => (
-            <GolfCallCard key={call.id} call={call} matchPreferences={isMatched ? effectivePrefs : undefined} />
+            <GolfCallCard key={call.id} call={call} showType matchPreferences={isMatched ? effectivePrefs : undefined} />
           ))}
-          {hostedApi && otherSimulatorRows.map((row) => (
-            <HostedSimulatorRound key={'sim-' + row.id} api={hostedApi} actorId={authUser?.id} row={row}
-              onCancelled={removeSimulator} onChanged={hostedSimulators.refresh} />
+          {otherSimulatorRows.map((row) => (
+            <SimulatorRoundListCard key={`sim-${row.id}`} row={row} />
           ))}
         </div>
       )}

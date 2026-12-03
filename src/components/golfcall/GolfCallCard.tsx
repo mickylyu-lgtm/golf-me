@@ -9,7 +9,8 @@ import { Button } from "../ui/Button";
 import { MatchReasons } from "../golfer/MatchReasons";
 import { SharedPreferencesBadge } from "./SharedPreferencesBadge";
 import { TeeTimeTrustBadge } from "./TeeTimeTrustBadge";
-import { CLICKABLE_CARD_CLASS } from "../ui/cardStyles";
+import { RoundListFooter, roundListBadgeRowClass, roundListCardClass, roundListMetaClass, roundListTitleClass } from "./RoundListCardStyle";
+import { RoundTypeLabel } from "./RoundPreviewStyle";
 import { formatCompactDay, formatDate, formatMoney } from "../../lib/format";
 import { skillLabel, vibeLabel, walkOrCartLabel } from "../../lib/enumLabels";
 import { VIBE_TONE } from "../../lib/theme";
@@ -26,12 +27,13 @@ import { useLocale } from "../../i18n/LocaleContext";
 interface GolfCallCardProps {
   call: GolfCall;
   showMatch?: boolean;
+  showType?: boolean;
   // Off where the page shows the same shared preferences itself (Auto-Match).
   showSharedPreferences?: boolean;
   matchPreferences?: NewPreferenceSelections;
 }
 
-export function GolfCallCard({ call, showMatch = true, showSharedPreferences = true, matchPreferences }: GolfCallCardProps) {
+export function GolfCallCard({ call, showMatch = true, showType = false, showSharedPreferences = true, matchPreferences }: GolfCallCardProps) {
   const { currentUser, getGolfer, followingGolfers, circleGolfers, playedWithIds } = useData();
   const { t, locale } = useLocale();
   const navigate = useNavigate();
@@ -112,11 +114,11 @@ export function GolfCallCard({ call, showMatch = true, showSharedPreferences = t
       onClick={() => navigate(`/golf-calls/${call.id}`)}
       // Only the card itself: Enter on its Join button is that button's own click.
       onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && navigate(`/golf-calls/${call.id}`)}
-      className={`flex w-full cursor-pointer flex-col gap-3 p-4 text-left ${CLICKABLE_CARD_CLASS} ${isUrgent ? "border-sun-300" : ""}`}
+      className={`${roundListCardClass} cursor-pointer ${isUrgent ? "border-sun-300" : ""}`}
     >
       <div>
-        <p className="text-base font-bold text-slate-900">{call.course}</p>
-        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-slate-500">
+        <p className={roundListTitleClass}>{call.course}</p>
+        <p className={roundListMetaClass}>
           <span className={isSoon ? "font-bold text-fairway-700" : ""}>{formatCompactDay(call.dateISO, locale, t)}</span>
           <span>· {call.timeLabel}</span>
           {call.distanceMiles !== undefined && <span>· {t("golfCallCard.miAway", { miles: roundedMiles(call.distanceMiles) })}</span>}
@@ -128,7 +130,7 @@ export function GolfCallCard({ call, showMatch = true, showSharedPreferences = t
           (vibe, plus skill and walk/cart only when they restrict anything).
           Cancelled/full is said once, by the action on the right. The one-
           spot-left badge keeps its colour but no longer pulses. */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className={roundListBadgeRowClass}>
         {isCancelled || isFull ? null : isUrgent ? (
           <Badge tone="sun" className="font-bold tracking-wide uppercase">
             {t("golfCallDetail.oneSpotLeft")}
@@ -142,6 +144,7 @@ export function GolfCallCard({ call, showMatch = true, showSharedPreferences = t
         )}
         {/* "Booked · Host reported" only while the round is still to be
             played (cancelled, completed and past rounds show no claim). */}
+        {showType && <RoundTypeLabel />}
         <TeeTimeTrustBadge call={call} />
         {/* Medium weight so the vibe reads as a descriptor, not the
             headline; Competitive also gets a lighter rose wash. Text colors
@@ -203,8 +206,7 @@ export function GolfCallCard({ call, showMatch = true, showSharedPreferences = t
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-        <div className="min-w-0">
+      <RoundListFooter action={cta}>
           {/* "N of M joined" repeated the open-spots badge; the host stays.
               Host avatar grouped directly with the "hosted by" text, at every width, so they never wrap apart. */}
           {host && (
@@ -217,9 +219,7 @@ export function GolfCallCard({ call, showMatch = true, showSharedPreferences = t
               </span>
             </div>
           )}
-        </div>
-        {cta}
-      </div>
+      </RoundListFooter>
     </div>
     {/* Outside the card: the sheet is portalled, but React events still
         bubble through the component tree, and a tap inside it must not

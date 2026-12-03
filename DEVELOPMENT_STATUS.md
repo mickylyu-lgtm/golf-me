@@ -1,3 +1,7 @@
+## December 2: match available simulator and course cards in Play (local candidate)
+
+Available rounds share compact card styling, labels and a bottom-right action. Simulator View round opens its existing details without joining; simulator duration and optional host-estimated split remain visible. The already grouped hosted cards, local Simulators tab and worldwide listing rules are unchanged. Do not publish until the preview is approved.
+
 ## December 2: worldwide open simulator rounds
 
 Play → Rounds lists upcoming joinable simulator sessions from all supported markets, even if the viewer's city has no venues. The viewer's market sorts first among simulator cards. Host and joined rounds stay visible to their owners/members, including full sessions; existing eligibility and block rules remain. Simulator venue search, the separate local Simulators tab, course rounds and Auto-Match are unchanged.

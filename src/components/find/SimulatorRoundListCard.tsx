@@ -1,0 +1,49 @@
+import { ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { simulatorVenues } from "../../data/simulatorVenues";
+import { useLocale } from "../../i18n/LocaleContext";
+import type { SimulatorSession } from "../../lib/simulatorSessions";
+import { RoundListFooter, roundListBadgeRowClass, roundListCardClass, roundListMetaClass, roundListTitleClass } from "../golfcall/RoundListCardStyle";
+import { RoundTypeLabel } from "../golfcall/RoundPreviewStyle";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { SimulatorBayPrice } from "./SimulatorBayPrice";
+
+export function SimulatorRoundListCard({ row }: { row: SimulatorSession }) {
+  const { t, locale } = useLocale();
+  const navigate = useNavigate();
+  const venue = simulatorVenues.find((item) => item.id === row.venue_id);
+  const starts = new Date(row.starts_at);
+  const timeZone = venue?.timezone ?? "UTC";
+  const day = new Intl.DateTimeFormat(locale, { timeZone, weekday: "short", month: "short", day: "numeric" }).format(starts);
+  const time = new Intl.DateTimeFormat(locale, { timeZone, hour: "numeric", minute: "2-digit" }).format(starts);
+  const open = row.capacity - row.occupied;
+  const oneLeft = open === 1;
+
+  return (
+    <article className={`${roundListCardClass} ${oneLeft ? "border-sun-300" : ""}`} data-session-id={row.id}>
+      <div>
+        <h3 className={roundListTitleClass}>{venue ? `${venue.name} · ${venue.area}` : t("simulator.session")}</h3>
+        <p className={roundListMetaClass}>
+          <span>{day} · {time}</span>
+          <span>· {t("simulator.minutes", { count: row.duration_minutes })}</span>
+        </p>
+      </div>
+      <div className={roundListBadgeRowClass}>
+        {oneLeft ? <Badge tone="sun" className="font-bold uppercase tracking-wide">{t("golfCallDetail.oneSpotLeft")}</Badge>
+          : open > 1 && <Badge tone="fairway">{t("golfCallCard.spotsRemainingPlural", { count: open })}</Badge>}
+        <RoundTypeLabel simulator />
+      </div>
+      <SimulatorBayPrice totalMinor={row.bay_total_minor} capacity={row.capacity} city={venue?.city} />
+      <RoundListFooter action={venue && (
+        <Button type="button" size="sm" icon={<ArrowRight size={13} aria-hidden />} className="flex-row-reverse"
+          onClick={() => navigate(`/golf-calls/simulator/${venue.city}/${encodeURIComponent(row.id)}`)}>
+          {t("chatInbox.viewRound")}
+        </Button>
+      )}>
+        {venue && <p className="break-words text-xs text-slate-500">{venue.address}</p>}
+        {row.joined && <Badge tone="fairway">{t("golfCallCard.youreIn")}</Badge>}
+      </RoundListFooter>
+    </article>
+  );
+}

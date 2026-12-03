@@ -107,6 +107,10 @@ try {
     data.golfCalls = [{...round,id:"hosted-course-fixture",hostId:data.currentUserId, course:"Skyway Golf Course", areaLabel:"Jersey City, New Jersey",
       status:"open", dateISO:tomorrow.toISOString(), timeLabel:"11",
       joinedGolferIds:[data.currentUserId]}];
+    const guestHost = data.golfers.find(g => g.id !== data.currentUserId);
+    data.golfCalls.push({...data.golfCalls[0], id:"available-course-fixture", course:"Bethpage Yellow",
+      hostId:guestHost.id,joinedGolferIds:[guestHost.id],timeLabel:"11:00 AM",joinMode:"instant",
+      pendingRequestIds:[],totalSpots:4,estimatedPricePerPerson:50});
     data.golfers = data.golfers.map(g => ({...g,photoUrl:""}));
     localStorage.setItem("golfme:isDemo","1");
     localStorage.setItem("golfme:data:v8",JSON.stringify(data));
@@ -233,7 +237,42 @@ try {
   await round(guest).getByText(/~USD\s*50\.25 each if all 2 spots fill/).waitFor();
   await round(guest).getByText(/USD\s*100\.50 total/).waitFor();
   assert.equal(await guest.getByRole("region",{name:"Rounds you're hosting"}).locator('article[data-session-id="' + id + '"]').count(),0);
-  await round(guest).getByRole("link",{name:"View round",exact:true}).click();
+  const simulatorAction = round(guest).getByRole("button",{name:"View round",exact:true});
+  const courseCard = round(guest).locator("..").getByRole("button").filter({has:guest.getByText("Bethpage Yellow",{exact:true})});
+  const courseAction = courseCard.getByRole("button",{name:"Join Round",exact:true});
+  await courseAction.waitFor();
+  await courseCard.getByText("Course",{exact:true}).waitFor();
+  await round(guest).getByText("Simulator",{exact:true}).waitFor();
+  for (const [width, height, file] of [
+    [1400, 1050, process.env.AVAILABLE_DESKTOP_SCREENSHOT],
+    [390, 950, process.env.AVAILABLE_MOBILE_SCREENSHOT],
+  ]) {
+    await guest.setViewportSize({width,height});
+    assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(
+      await simulatorAction.evaluate(el => el.className),
+      await courseAction.evaluate(el => el.className),
+      "Simulator and course CTAs use the same button design"
+    );
+    if (width > 1000) {
+      const simBox = await simulatorAction.boundingBox();
+      const courseBox = await courseAction.boundingBox();
+      assert.ok(Math.abs(simBox.y - courseBox.y) < 2, "Desktop actions align across cards");
+    }
+    if (file) {
+      const grid = round(guest).locator("..");
+      await guest.evaluate(() => document.fonts.ready);
+      if (width < 600) {
+        await grid.evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
+        const bounds = await grid.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= height - 55,
+          "Mobile cards can scroll fully above the bottom navigation");
+      }
+      await grid.screenshot({path:file, animations:"disabled"});
+    }
+  }
+  assert.equal(liveFixture.joined,false);
+  await simulatorAction.press("Enter");
   await guest.waitForURL("**/golf-calls/simulator/nyc/*");
   await guest.getByText("GolfMe group (1/2)",{exact:true}).waitFor();
   await guest.getByText("Estimated price",{exact:true}).waitFor();
